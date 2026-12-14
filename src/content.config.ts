@@ -20,6 +20,16 @@ const articles = defineCollection({
     featured: z.boolean().default(false),
     math: z.boolean().default(true),
     projectSlug: z.string().optional(),
+    showMaveraBanner: z.boolean().default(false),
+    ogImage: z.string().optional(),
+    ogImageAlt: z.string().optional(),
+    repoLinks: z
+      .object({
+        huggingface: z.string().url().optional(),
+        github: z.string().url().optional(),
+      })
+      .optional(),
+    upstreamModelUrl: z.string().url().optional(),
     attribution: z.string().optional(),
     licenseUrl: z.string().url().optional(),
     citationKey: z.string().optional(),
@@ -36,13 +46,25 @@ const research = defineCollection({
     summary: z.string().optional(),
     area: z.string().optional(),
     status: z
-      .enum(['published', 'preprint', 'active', 'in-preparation', 'archived'])
+      .enum([
+        'published',
+        'preprint',
+        'active',
+        'in-preparation',
+        'archived',
+        'research-release',
+        'research-preview',
+      ])
       .default('published'),
+    statusLabel: z.string().optional(),
     date: z.coerce.date().optional(),
     year: z.number().int(),
     featured: z.boolean().default(false),
     draft: z.boolean().default(false),
     order: z.number().int().default(100),
+    showMaveraBanner: z.boolean().default(false),
+    ogImage: z.string().optional(),
+    ogImageAlt: z.string().optional(),
     figure: z.string().optional(),
     figureAlt: z.string().optional(),
     figureCaption: z.string().optional(),
@@ -52,6 +74,7 @@ const research = defineCollection({
         paper: z.string().optional(),
         pdf: z.string().optional(),
         code: z.string().optional(),
+        github: z.string().optional(),
         model: z.string().optional(),
         huggingface: z.string().optional(),
         report: z.string().optional(),
@@ -60,6 +83,7 @@ const research = defineCollection({
       .optional(),
     collaborators: z.array(z.string()).optional(),
     highlights: z.array(z.string()).optional(),
+    upstreamModelUrl: z.string().url().optional(),
     attribution: z.string().optional(),
     attributionTr: z.string().optional(),
     licenseUrl: z.string().url().optional(),
@@ -68,8 +92,8 @@ const research = defineCollection({
   }),
 });
 
-const talks = defineCollection({
-  loader: glob({ pattern: '**/*.{yaml,yml,json}', base: './src/content/talks' }),
+const presentations = defineCollection({
+  loader: glob({ pattern: '**/*.{yaml,yml,json}', base: './src/content/presentations' }),
   schema: z.object({
     title: z.string(),
     subtitle: z.string().optional(),
@@ -106,6 +130,6 @@ const pages = defineCollection({
 export const collections = {
   articles,
   research,
-  talks,
+  presentations,
   pages,
 };

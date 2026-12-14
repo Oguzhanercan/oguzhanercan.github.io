@@ -1,0 +1,61 @@
+---
+import VisualizationFrame from '@/visualizations/core/VisualizationFrame.astro';
+
+const id = `viz-flash-verify-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<VisualizationFrame
+  id={id}
+  title="Standard Autoregressive vs. Speculative Decoding"
+  badge="Conceptual Simulation"
+  layout="wide"
+  lang="en"
+  caption="Conceptual simulation with synthetic token streams and seeded acceptance draws — not real Mavera-FLASH-9B generations or measured GPU latencies."
+  accessibleDescription="Interactive side-by-side comparison of standard autoregressive decoding (one token per target pass) against speculative decoding (draft proposals, parallel target verification, accepted prefix, first rejected token, and target correction or bonus token), with adjustable draft length, illustrative acceptance probability, and relative drafting cost."
+>
+  <div data-flash-verify>
+    <div
+      data-fv-stage
+      style="padding:0.9rem 1rem; border:1px solid var(--border); background:var(--bg); min-height:240px;"
+    >
+      <p style="margin:0; font-family:var(--font-mono); font-size:0.78rem; color:var(--fg-muted); line-height:1.55;">
+        <strong>Conceptual comparison (static fallback):</strong> Standard autoregressive decoding runs the full 9B target once per token. Speculative decoding drafts K candidate tokens cheaply, verifies all K in one parallel target pass, commits the accepted prefix plus either the target correction at the first mismatch or a bonus token if all K match, and discards any suffix after a rejection.
+      </p>
+    </div>
+
+    <p
+      data-fv-summary
+      style="margin:0.65rem 0 0; font-size:0.85rem; line-height:1.52; color:var(--fg-muted);"
+    >
+      Each speculative round emits between 1 and K+1 tokens from a single target forward pass.
+    </p>
+
+    <div class="viz-controls" style="margin:0.85rem -1rem -1rem;">
+      <div class="viz-control-group">
+        <button type="button" class="viz-btn viz-btn--accent" data-fv-play aria-pressed="false">Play</button>
+        <button type="button" class="viz-btn" data-fv-step>Step Round</button>
+        <button type="button" class="viz-btn" data-fv-reset>Reset</button>
+      </div>
+      <label class="viz-control-group">
+        <span>Draft K:</span>
+        <input type="range" min="2" max="5" step="1" value="3" class="viz-slider" data-fv-k style="width:74px;" />
+        <span data-fv-k-val style="min-width:1.5ch;">3</span>
+      </label>
+      <label class="viz-control-group">
+        <span>Accept p:</span>
+        <input type="range" min="0.20" max="0.95" step="0.05" value="0.65" class="viz-slider" data-fv-p style="width:84px;" />
+        <span data-fv-p-val style="min-width:3.5ch;">0.65</span>
+      </label>
+      <label class="viz-control-group">
+        <span>Draft cost c_d:</span>
+        <input type="range" min="0.02" max="0.25" step="0.01" value="0.08" class="viz-slider" data-fv-cd style="width:78px;" />
+        <span data-fv-cd-val style="min-width:3.5ch;">0.08</span>
+      </label>
+    </div>
+  </div>
+</VisualizationFrame>
+
+<script>
+  import { initFlashVerify } from '@/visualizations/flash/flashVerifyClient';
+  document.querySelectorAll<HTMLElement>('[data-flash-verify]').forEach(initFlashVerify);
+</script>

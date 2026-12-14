@@ -28,6 +28,7 @@ export interface ProfileData {
   bio: string;
   shortBio: string;
   research_interests: string[];
+  data_expertise?: string[];
   links: ProfileLinks;
   background: BackgroundEntry[];
 }

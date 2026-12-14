@@ -1,64 +1,15 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { formatDate, formatIsoDate, isVisibleEntry } from '@/lib/data';
-
-const talks = (await getCollection('talks'))
-  .filter((entry) => isVisibleEntry(entry.data))
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 ---
 
-<BaseLayout
-  title="Talks & Presentations"
-  description="Presentations, seminar decks, and lecture materials by Oğuzhan Ercan."
->
-  <div class="shell">
-    <header class="page-head">
-      <p class="page-kicker">Archive / Talks</p>
-      <h1 class="page-title">Talks &amp; Presentations</h1>
-      <p class="page-lead">
-        Technical slide decks, seminar materials, and open lecture notes on generative modeling and
-        deep learning.
-      </p>
-    </header>
-
-    <section class="section">
-      <ul class="index-list">
-        {talks.map((talk) => (
-          <li class="index-row">
-            <time class="index-date" datetime={formatIsoDate(talk.data.updated ?? talk.data.date)}>
-              {formatDate(talk.data.updated ?? talk.data.date, 'en')}
-            </time>
-            <div class="index-body">
-              <h2 class="index-title">
-                <a href={`/talks/${talk.id}/`}>{talk.data.title}</a>
-                <span class="status-tag">{talk.data.format.toUpperCase()}</span>
-              </h2>
-              <p class="index-meta">
-                {talk.data.event ?? 'Presentation'}
-                {talk.data.slideCount ? ` · ${talk.data.slideCount} slides` : ''}
-                {talk.data.updated ? ` · Updated ${formatDate(talk.data.updated, 'en')}` : ''}
-              </p>
-              <p class="index-desc">{talk.data.description}</p>
-              <div class="action-strip">
-                <a href={`/talks/${talk.id}/`}>View Presentation</a>
-                {talk.data.file && (
-                  <a href={talk.data.file} target="_blank" rel="noopener noreferrer">Open Fullscreen</a>
-                )}
-                {talk.data.downloadFile && (
-                  <a href={talk.data.downloadFile} download>Download Original</a>
-                )}
-                {talk.data.externalUrl && (
-                  <a href={talk.data.externalUrl} rel="noopener noreferrer">External Link</a>
-                )}
-                {talk.data.videoUrl && (
-                  <a href={talk.data.videoUrl} rel="noopener noreferrer">Video</a>
-                )}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
+<BaseLayout title="Presentations" description="Redirecting to Presentations." noindex={true}>
+  <div class="shell" style="padding-block:4rem;">
+    <p class="page-kicker">Redirect</p>
+    <h1 class="page-title">Presentations</h1>
+    <p class="page-lead" style="margin-bottom:1.5rem;">
+      Talks &amp; Presentations now live at <a href="/presentations/">/presentations/</a>.
+    </p>
+    <a class="btn btn--accent" href="/presentations/">Go to Presentations</a>
   </div>
+  <meta http-equiv="refresh" content="0;url=/presentations/" />
 </BaseLayout>

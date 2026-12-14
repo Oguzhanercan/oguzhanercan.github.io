@@ -1,0 +1,30 @@
+title: "Mavera-9B-VLM"
+shortTitle: "Mavera-9B-VLM"
+description: "A multimodal research preview built on Bilge-9B-base, connecting frozen SigLIP 2 representations to a Turkish language model."
+summary: "Mavera-9B-VLM is a multimodal research preview built on TÜBİTAK BİLGEM's Bilge-9B-base and a frozen SigLIP 2 Base/16 vision encoder. It processes 256×256 RGB images into 64 spatially pooled visual tokens projected through a two-layer GELU MLP with native-scale output normalization into Bilge-9B-base adapted via QLoRA on a single RTX 3090 (adaptation compute only). Weights, inference code, and controlled evaluation protocols are documented openly alongside current reliability limitations."
+area: "Multimodal Learning · Vision-Language Adaptation"
+status: research-preview
+statusLabel: "Research Preview"
+date: 2026-12-14
+year: 2026
+featured: true
+draft: false
+order: 2
+showMaveraBanner: true
+ogImage: "/mavera/og-mavera-9b-vlm.png"
+ogImageAlt: "Mavera-9B-VLM — Teaching Bilge 9B to see"
+figure: "/mavera/thumb-mavera-9b-vlm.svg"
+figureAlt: "Architecture schematic of Mavera-9B-VLM showing 256×256 RGB input, frozen SigLIP 2 encoder pooled to 8×8 spatial features, two-layer GELU MLP projector with native-scale normalization, and Bilge-9B-base with QLoRA."
+figureCaption: "Schematic of Mavera-9B-VLM: frozen SigLIP 2 Base/16 features pooled to 64 spatial tokens and projected into Bilge-9B-base with QLoRA."
+articleSlug: "mavera-9b-vlm"
+links:
+  huggingface: "https://huggingface.co/oguzhanercan/Mavera-9B-VLM"
+  github: "https://github.com/Oguzhanercan/Mavera-9B-VLM"
+highlights:
+  - "Released inference architecture: 256×256 RGB → frozen SigLIP 2 Base/16 → 8×8 adaptive pooling (64×768) → learned row/col embeddings → 2-layer GELU MLP → native-scale LayerNorm → Bilge-9B-base + QLoRA."
+  - "Adapted on a single RTX 3090 using paired image-text supervision (compute excludes upstream Bilge-9B-base and SigLIP 2 pretraining); training code remains private."
+  - "Controlled matched-protocol benchmarks (256×256, 4-bit LLM, greedy): 48.86% CV-Bench (vs 78.67%* cap-corrected Qwen3.5-9B lower bound), 79.26% screened POPE accuracy, 62.16% screened VQAv2-TR strict EM, 36.53% GQA subset, 52.32% natural spatial pairs."
+  - "Research preview limitations: 10/40 useful captions (25/40 material errors) in a sealed model-assisted audit and 36/100 useful (51/100 material errors) in a separate 100-image audit; not recommended for applications requiring factual visual descriptions."
+upstreamModelUrl: "https://huggingface.co/BILGEM-AI/Bilge-9B-base"
+attribution: "Built with Bilge. Language model: TÜBİTAK BİLGEM's Bilge-9B-base. Mavera-9B-VLM is an independent research preview and is not endorsed, approved, tested, certified or validated by TÜBİTAK or TÜBİTAK BİLGEM."
+licenseUrl: "https://bilge.gov.tr/license/"

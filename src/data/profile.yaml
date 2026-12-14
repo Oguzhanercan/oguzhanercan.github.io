@@ -1,28 +1,33 @@
 name: Oğuzhan Ercan
 displayName: OĞUZHAN ERCAN
-headline: AI Researcher & Machine Learning Engineer
+headline: Machine Learning Researcher · Computer Vision & Generative AI
 location: Istanbul, Türkiye
 
 shortBio: >
-  AI researcher and machine learning engineer working on foundation models,
-  representation learning, multimodal vision-language architectures, generative
-  modeling, and efficient inference.
+  Applied ML researcher working on multimodal large language models, diffusion
+  and generative models, representation learning, and agentic reasoning. Applied
+  AI research at Akbank; previously Machine Learning Researcher at TÜBİTAK
+  BİLGEM.
 
 bio: |
   I am an AI researcher and machine learning engineer based in Istanbul. My work
   focuses on representation learning, computer vision, diffusion and flow-based
   generative models, multimodal large language models, and efficient inference.
 
-  I am particularly interested in understanding how neural networks structure
-  their internal latent spaces—from patch-grid geometry in Vision Transformers to
-  cross-modal alignment and low-latency autoregressive decoding.
-
 research_interests:
-  - Foundation Models
-  - Representation Learning
-  - Multimodal Learning
-  - Diffusion & Flow Models
-  - Efficient Inference
+  - Representation & Self-Supervised Learning
+  - Multimodal LLMs & Vision–Text Alignment
+  - Diffusion & World Models
+  - Conditional Image & Video Generation
+  - Efficient Inference & Agentic Reasoning
+
+data_expertise:
+  - Facial Image
+  - Facial Video
+  - Autonomous Driving
+  - Thermal Images
+  - Finance
+  - News
 
 links:
   github: https://github.com/Oguzhanercan
@@ -30,26 +35,33 @@ links:
   huggingface: https://huggingface.co/oguzhanercan
   linkedin: https://www.linkedin.com/in/oguzhanercancs
   x: https://x.com/oguzhannercan
-  # To enable a direct CV link, place your PDF at public/documents/cv.pdf and uncomment below:
+  email: mailto:oguzhanercancs@gmail.com
+  # To enable a direct CV download, place a public-safe PDF at public/documents/cv.pdf and uncomment:
   # cv: /documents/cv.pdf
 
 background:
-  - period: Current
-    role: Data Science / AI Manager & Applied ML Researcher
+  - period: Jun 2026 – Present
+    role: Applied ML Research Manager
     organization: Akbank
     location: Istanbul
-    note: Applied machine learning research and production AI systems.
-  - period: Previous
+    note: Autonomous data science systems, agentic reasoning, and LLM-powered decision systems.
+  - period: Feb 2024 – Jun 2026
     role: Machine Learning Researcher
     organization: TÜBİTAK BİLGEM
     location: Türkiye
-    note: Research in machine learning, vision, and language modeling.
-  - period: Previous
-    role: Computer Vision Researcher
+    note: Diffusion-based conditional generation, vision-language models, multimodal retrieval, and 50+ H100/H200 GPU training infrastructure.
+  - period: Sep 2023 – Feb 2024
+    role: Computer Vision Engineer (Part-Time)
+    organization: Maynard Vision
+    location: Istanbul
+    note: Object detection, video tracking, image/video manipulation, and deep watermarking.
+  - period: Nov 2022 – Jan 2024
+    role: Generative AI Researcher
     organization: Syntonym
     location: Istanbul
-    note: Generative computer vision and privacy-preserving visual models.
-  - period: 2018–2023
+    note: GANs, diffusion and text-to-video generation research, and TensorRT/ONNX optimization.
+  - period: 2018 – 2023
     role: B.Sc. in Computer Engineering
     organization: Yıldız Technical University
     location: Istanbul
+    note: Research in autonomous perception, indoor VR cloning, and data-efficient training.

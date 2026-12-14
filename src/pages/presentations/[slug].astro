@@ -4,7 +4,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { formatDate, isVisibleEntry } from '@/lib/data';
 
 export async function getStaticPaths() {
-  const entries = (await getCollection('talks')).filter((entry) => isVisibleEntry(entry.data));
+  const entries = (await getCollection('presentations')).filter((entry) => isVisibleEntry(entry.data));
   return entries.map((entry) => ({
     params: { slug: entry.id },
     props: { entry },
@@ -22,7 +22,7 @@ const { data } = entry;
   <div class="shell">
     <header class="page-head">
       <p class="page-kicker">
-        <a href="/talks/" style="color:var(--fg-muted); text-decoration:none;">← Talks &amp; Presentations</a>
+        <a href="/presentations/" style="color:var(--fg-muted); text-decoration:none;">← Presentations</a>
       </p>
       <h1 class="page-title">{data.title}</h1>
       {data.subtitle && <p class="page-lead">{data.subtitle}</p>}
@@ -128,7 +128,7 @@ const { data } = entry;
               ))}
             </ul>
             {data.prerequisites && data.prerequisites.length > 0 && (
-              <div style="margin-top:1.2rem;">
+              <div class="meta-block">
                 <p class="meta-label">Prerequisites</p>
                 <p style="font-family:var(--font-mono); font-size:0.78rem; color:var(--fg-muted); margin:0;">
                   {data.prerequisites.join(' · ')}

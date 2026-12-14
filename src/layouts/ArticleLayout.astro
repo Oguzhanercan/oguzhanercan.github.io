@@ -17,6 +17,14 @@ interface Props {
   readingTime: string;
   draft?: boolean;
   devOnly?: boolean;
+  showMaveraBanner?: boolean;
+  ogImage?: string;
+  ogImageAlt?: string;
+  repoLinks?: {
+    huggingface?: string;
+    github?: string;
+  };
+  upstreamModelUrl?: string;
   attribution?: string;
   licenseUrl?: string;
   bibtex?: string;
@@ -35,6 +43,11 @@ const {
   readingTime,
   draft = false,
   devOnly = false,
+  showMaveraBanner = false,
+  ogImage,
+  ogImageAlt,
+  repoLinks,
+  upstreamModelUrl,
   attribution,
   licenseUrl,
   bibtex,
@@ -52,6 +65,16 @@ const catLabel = categoryLabels[category]?.[lang] ?? category;
 const backLabel = lang === 'tr' ? '← Tüm yazılar' : '← All writing';
 const updatedLabel = lang === 'tr' ? 'Güncelleme' : 'Updated';
 const citeLabel = lang === 'tr' ? 'Atıf (BibTeX)' : 'Cite this article (BibTeX)';
+
+const headerLinks = [
+  repoLinks?.huggingface && { label: 'Model Weights', href: repoLinks.huggingface, external: true },
+  repoLinks?.github && { label: 'GitHub', href: repoLinks.github, external: true },
+  projectSlug && {
+    label: lang === 'tr' ? 'Araştırma Projesi' : 'Project Page',
+    href: `/research/${projectSlug}/`,
+    external: false,
+  },
+].filter(Boolean) as Array<{ label: string; href: string; external: boolean }>;
 ---
 
 <BaseLayout
@@ -59,12 +82,26 @@ const citeLabel = lang === 'tr' ? 'Atıf (BibTeX)' : 'Cite this article (BibTeX)
   description={description ?? subtitle ?? title}
   lang={lang}
   ogType="article"
+  ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
   publishedTime={formatIsoDate(date)}
   modifiedTime={updated ? formatIsoDate(updated) : undefined}
   noindex={draft || devOnly}
 >
   <article class="article-shell" lang={lang}>
     <header class="article-header">
+      {showMaveraBanner && (
+        <div class="brand-banner-strip">
+          <img
+            src="/mavera/mavera-banner.png"
+            alt="Mavera Research"
+            width="2172"
+            height="724"
+            decoding="async"
+          />
+        </div>
+      )}
+
       <div class="article-meta-bar">
         <a href="/writing/" style="text-decoration:none; color:var(--fg-muted);">{backLabel}</a>
         <span aria-hidden="true">/</span>
@@ -91,6 +128,22 @@ const citeLabel = lang === 'tr' ? 'Atıf (BibTeX)' : 'Cite this article (BibTeX)
       <h1 class="article-title">{title}</h1>
       {subtitle && <p class="article-subtitle">{subtitle}</p>}
 
+      {headerLinks.length > 0 && (
+        <nav class="release-links-strip" aria-label="Release resources">
+          {headerLinks.map((link, idx) => (
+            <>
+              {idx > 0 && <span class="release-links-strip__sep" aria-hidden="true">·</span>}
+              <a
+                href={link.href}
+                rel={link.external ? 'noopener noreferrer' : undefined}
+              >
+                {link.label}
+              </a>
+            </>
+          ))}
+        </nav>
+      )}
+
       {tags.length > 0 && (
         <div class="article-tags" aria-label="Article tags">
           {tags.map((tag) => (
@@ -98,27 +151,27 @@ const citeLabel = lang === 'tr' ? 'Atıf (BibTeX)' : 'Cite this article (BibTeX)
           ))}
         </div>
       )}
-
-      {projectSlug && (
-        <div class="action-strip" style="margin-top:0.9rem;">
-          <a href={`/research/${projectSlug}/`}>
-            {lang === 'tr' ? 'İlgili araştırma projesi →' : 'Related research project →'}
-          </a>
-        </div>
-      )}
     </header>
 
     {(draft || devOnly) && (
       <div class="sci-note sci-note--warning" style="max-width:var(--article-width); margin-top:0;">
         <div class="sci-note__label">
-          {devOnly
-            ? 'Geliştirme / Doğrulama Taslağı (Yayınlanmaz)'
-            : 'Taslak Makale — Henüz Yayınlanmadı'}
+          {lang === 'en'
+            ? devOnly
+              ? 'Development Validation Draft (Not Published)'
+              : 'Draft Article — Pending Review & Release Approval'
+            : devOnly
+              ? 'Geliştirme / Doğrulama Taslağı (Yayınlanmaz)'
+              : 'Taslak Makale — Henüz Yayınlanmadı'}
         </div>
         <p>
-          {devOnly
-            ? 'Bu sayfa yalnızca bilimsel yazı, LaTeX ve etkileşimli görselleştirme altyapısını test etmek amacıyla geliştirme ortamında üretilir; üretim derlemesine ve herkese açık arşive dahil edilmez.'
-            : 'Bu makale taslak aşamasındadır (draft: true). Nihai deney sonuçları, lisans/isimlendirme kontrolleri ve doğrulamalar tamamlanmadan herkese açık arşive alınmaz.'}
+          {lang === 'en'
+            ? devOnly
+              ? 'This page exists only in local development to validate scientific typography, KaTeX, and interactive visualizations; it is excluded from production builds.'
+              : 'This essay is currently in draft mode (draft: true) and excluded from public production builds, sitemap, and RSS until naming/licensing checks and final release approval are completed.'
+            : devOnly
+              ? 'Bu sayfa yalnızca bilimsel yazı, LaTeX ve etkileşimli görselleştirme altyapısını test etmek amacıyla geliştirme ortamında üretilir; üretim derlemesine ve herkese açık arşive dahil edilmez.'
+              : 'Bu makale taslak aşamasındadır (draft: true). Nihai deney sonuçları, lisans/isimlendirme kontrolleri ve doğrulamalar tamamlanmadan herkese açık arşive alınmaz.'}
         </p>
       </div>
     )}
@@ -129,16 +182,27 @@ const citeLabel = lang === 'tr' ? 'Atıf (BibTeX)' : 'Cite this article (BibTeX)
 
     {attribution && (
       <aside class="attribution-box" style="max-width:var(--article-width); margin-top:2.5rem;">
-        <strong>{lang === 'tr' ? 'Lisans ve Atıf Bildirimi' : 'Attribution & License'}</strong>
+        <strong>{lang === 'tr' ? 'Lisans ve Atıf Bildirimi' : 'Built with Bilge — Attribution & License'}</strong>
         <p style="margin:0.35rem 0 0;">
           {attribution}
-          {licenseUrl && (
-            <>
-              {' '}
-              <a href={licenseUrl} rel="noopener noreferrer">{licenseUrl}</a>
-            </>
-          )}
         </p>
+        {(upstreamModelUrl || licenseUrl) && (
+          <p style="margin:0.45rem 0 0; font-family:var(--font-mono); font-size:0.78rem;">
+            {upstreamModelUrl && (
+              <>
+                Upstream model:{' '}
+                <a href={upstreamModelUrl} rel="noopener noreferrer">BILGEM-AI/Bilge-9B-base</a>
+              </>
+            )}
+            {upstreamModelUrl && licenseUrl && ' · '}
+            {licenseUrl && (
+              <>
+                License:{' '}
+                <a href={licenseUrl} rel="noopener noreferrer">{licenseUrl}</a>
+              </>
+            )}
+          </p>
+        )}
       </aside>
     )}
 

@@ -67,6 +67,10 @@
   margin-top: 1.25rem;
 }
 
+.prose > :first-child {
+  margin-top: 0;
+}
+
 .prose h1,
 .prose h2,
 .prose h3,
@@ -104,7 +108,7 @@
 }
 
 .prose p {
-  margin-block: 0;
+  margin-bottom: 0;
   hyphens: auto;
 }
 

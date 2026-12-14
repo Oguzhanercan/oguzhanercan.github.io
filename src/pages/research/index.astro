@@ -6,6 +6,16 @@ import { isVisibleEntry } from '@/lib/data';
 const items = (await getCollection('research'))
   .filter((entry) => isVisibleEntry(entry.data))
   .sort((a, b) => a.data.order - b.data.order || b.data.year - a.data.year);
+
+const formatResearchStatus = (status?: string, custom?: string) => {
+  if (custom) return custom;
+  const map: Record<string, string> = {
+    'research-release': 'Research Release',
+    'research-preview': 'Research Preview',
+    'in-preparation': 'In Preparation',
+  };
+  return status ? map[status] ?? status : undefined;
+};
 ---
 
 <BaseLayout
@@ -30,7 +40,11 @@ const items = (await getCollection('research'))
             <div class="index-body">
               <h2 class="index-title">
                 <a href={`/research/${item.id}/`}>{item.data.title}</a>
-                {item.data.status && <span class="status-tag">{item.data.status}</span>}
+                {formatResearchStatus(item.data.status, item.data.statusLabel) && (
+                  <span class="status-tag">
+                    {formatResearchStatus(item.data.status, item.data.statusLabel)}
+                  </span>
+                )}
                 {item.data.draft && <span class="status-tag status-tag--draft">Draft</span>}
               </h2>
               {item.data.area && <p class="index-meta">{item.data.area}</p>}
@@ -48,8 +62,16 @@ const items = (await getCollection('research'))
               )}
 
               <div class="action-strip">
+                {item.data.links?.huggingface && (
+                  <a href={item.data.links.huggingface} rel="noopener noreferrer">Model Weights</a>
+                )}
+                {item.data.links?.github && (
+                  <a href={item.data.links.github} rel="noopener noreferrer">GitHub</a>
+                )}
+                {item.data.articleSlug && (
+                  <a href={`/writing/${item.data.articleSlug}/`}>Research Article</a>
+                )}
                 <a href={`/research/${item.id}/`}>Project Details</a>
-                {item.data.articleSlug && <a href={`/writing/${item.data.articleSlug}/`}>Article</a>}
                 {item.data.links?.paper && (
                   <a href={item.data.links.paper} rel="noopener noreferrer">Paper</a>
                 )}
@@ -58,9 +80,6 @@ const items = (await getCollection('research'))
                 )}
                 {item.data.links?.model && (
                   <a href={item.data.links.model} rel="noopener noreferrer">Model</a>
-                )}
-                {item.data.links?.huggingface && (
-                  <a href={item.data.links.huggingface} rel="noopener noreferrer">Hugging Face</a>
                 )}
                 {item.data.links?.code && (
                   <a href={item.data.links.code} rel="noopener noreferrer">Code</a>

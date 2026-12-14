@@ -1,0 +1,64 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatDate, formatIsoDate, isVisibleEntry } from '@/lib/data';
+
+const presentations = (await getCollection('presentations'))
+  .filter((entry) => isVisibleEntry(entry.data))
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+---
+
+<BaseLayout
+  title="Presentations"
+  description="Presentations, seminar decks, and technical slide materials by Oğuzhan Ercan."
+>
+  <div class="shell">
+    <header class="page-head">
+      <p class="page-kicker">Archive / Presentations</p>
+      <h1 class="page-title">Presentations</h1>
+      <p class="page-lead">
+        Technical slide decks, seminar materials, and open lecture notes on generative modeling and
+        deep learning.
+      </p>
+    </header>
+
+    <section class="section">
+      <ul class="index-list">
+        {presentations.map((item) => (
+          <li class="index-row">
+            <time class="index-date" datetime={formatIsoDate(item.data.updated ?? item.data.date)}>
+              {formatDate(item.data.updated ?? item.data.date, 'en')}
+            </time>
+            <div class="index-body">
+              <h2 class="index-title">
+                <a href={`/presentations/${item.id}/`}>{item.data.title}</a>
+                <span class="status-tag">{item.data.format.toUpperCase()}</span>
+              </h2>
+              <p class="index-meta">
+                {item.data.event ?? 'Presentation'}
+                {item.data.slideCount ? ` · ${item.data.slideCount} slides` : ''}
+                {item.data.updated ? ` · Updated ${formatDate(item.data.updated, 'en')}` : ''}
+              </p>
+              <p class="index-desc">{item.data.description}</p>
+              <div class="action-strip">
+                <a href={`/presentations/${item.id}/`}>View Presentation</a>
+                {item.data.file && (
+                  <a href={item.data.file} target="_blank" rel="noopener noreferrer">Open Fullscreen</a>
+                )}
+                {item.data.downloadFile && (
+                  <a href={item.data.downloadFile} download>Download Original</a>
+                )}
+                {item.data.externalUrl && (
+                  <a href={item.data.externalUrl} rel="noopener noreferrer">External Link</a>
+                )}
+                {item.data.videoUrl && (
+                  <a href={item.data.videoUrl} rel="noopener noreferrer">Video</a>
+                )}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>

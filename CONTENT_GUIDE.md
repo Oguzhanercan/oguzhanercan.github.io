@@ -10,7 +10,8 @@ Edit [`src/data/profile.yaml`](./src/data/profile.yaml):
 
 - `shortBio`: shown on the homepage under your name.
 - `research_interests`: shown in the homepage right column and About page.
-- `links`: GitHub, Google Scholar, Hugging Face, LinkedIn, X, and optional `cv`.
+- `data_expertise`: shown directly under Research Interests on the homepage and About page.
+- `links`: GitHub, Google Scholar, Hugging Face, LinkedIn, X, email, and optional `cv`.
 - `background`: chronological roles and education displayed on the homepage and About page.
 
 To edit the full About page narrative, edit [`src/content/pages/about.md`](./src/content/pages/about.md).
@@ -219,10 +220,10 @@ import VisionPatchProjection from '@/visualizations/VisionPatchProjection.astro'
 
 ---
 
-## 8. Adding a Presentation / Talk
+## 8. Adding a Presentation
 
-1. Place your PDF (or HTML slide deck) inside `public/presentations/` (e.g., `public/presentations/my-talk.pdf`).
-2. Create `src/content/talks/my-talk.yaml`:
+1. Place your PDF (or HTML slide deck) inside `public/slides/` (e.g., `public/slides/my-talk.pdf`).
+2. Create `src/content/presentations/my-talk.yaml`:
 
 ```yaml
 title: "Presentation Title"
@@ -234,8 +235,8 @@ topics:
   - "Topic 1"
   - "Topic 2"
 format: pdf # pdf | html | pptx | external
-file: "/presentations/my-talk.pdf"
-downloadFile: "/presentations/my-talk.pdf"
+file: "/slides/my-talk.pdf"
+downloadFile: "/slides/my-talk.pdf"
 downloadLabel: "Download PDF Slides"
 videoUrl: "https://..." # Optional
 articleSlug: "related-article" # Optional
@@ -244,7 +245,7 @@ featured: true
 draft: false
 ```
 
-PDF and HTML presentations automatically render an embedded viewer on `/talks/<slug>/` alongside a direct download link.
+PDF and HTML presentations automatically render an embedded viewer on `/presentations/<slug>/` alongside a direct download link.
 
 ---
 

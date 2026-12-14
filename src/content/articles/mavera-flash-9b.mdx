@@ -1,0 +1,141 @@
+---
+title: "Making Bilge 9B faster with speculative decoding"
+description: "Mavera-FLASH-9B: adapting EAGLE-3, Soft-MTP and frequency-ranked drafting to Bilge-9B-base, an existing Turkish language model."
+date: 2026-12-14
+lang: en
+category: essay
+tags:
+  - inference
+  - speculative-decoding
+  - language-models
+draft: false
+featured: true
+math: true
+projectSlug: "mavera-flash-9b"
+showMaveraBanner: true
+ogImage: "/mavera/og-mavera-flash-9b.png"
+ogImageAlt: "Mavera-FLASH-9B — Making Bilge 9B faster with speculative decoding"
+repoLinks:
+  huggingface: "https://huggingface.co/oguzhanercan/Mavera-FLASH-9B"
+  github: "https://github.com/Oguzhanercan/Mavera-FLASH-9B"
+upstreamModelUrl: "https://huggingface.co/BILGEM-AI/Bilge-9B-base"
+attribution: "Built with Bilge. Target model: TÜBİTAK BİLGEM's Bilge-9B-base. Mavera-FLASH-9B is an independent project and is not endorsed, approved, tested, certified or validated by TÜBİTAK or TÜBİTAK BİLGEM."
+licenseUrl: "https://bilge.gov.tr/license/"
+---
+
+import FlashVerify from '@/visualizations/flash/FlashVerify.astro';
+import FlashArchitecture from '@/visualizations/flash/FlashArchitecture.astro';
+import FlashSpeedPlayground from '@/visualizations/flash/FlashSpeedPlayground.astro';
+import FlashBenchmarks from '@/visualizations/flash/FlashBenchmarks.astro';
+
+The release of [Bilge-9B-base](https://huggingface.co/BILGEM-AI/Bilge-9B-base) by TÜBİTAK BİLGEM is an important contribution to the Turkish language model ecosystem, making it possible to improve its inference infrastructure without repeating pretraining.
+
+**Mavera-FLASH-9B** is an inference acceleration module for Bilge-9B-base—not an independent 9B language model or a reasoning fine-tune. We adapted established ideas from EAGLE-3, Soft-MTP and FR-Spec to Bilge's 36-layer architecture and 144,000-token vocabulary. The released drafter contains 167,788,800 trainable parameters attached to a frozen Bilge-9B-base target. On an A100-80GB in single-request BF16 inference with native vLLM, **Mavera-FLASH-9B (16K)** reduced summed end-to-end latency across our 42-prompt workload by **1.729×**, raising throughput from 81.30 to 139.26 tokens/s.
+
+The interesting part is how these three techniques complement one another, where the speedup holds up, and where finite-precision serving complicates the textbook guarantee.
+
+## 1. Predicting a continuation before verifying it
+
+Consider generating Python code after `for i in range(`. Some continuations are much easier to anticipate than others, yet standard autoregressive decoding treats every token identically:
+
+$$p_\theta(x_{t+1}\mid x_{1:t})=\operatorname{softmax}(Wh_t).$$
+
+The KV cache avoids recomputing earlier keys and values, but each new token still streams all 36 layers of weight matrices from GPU memory—leaving compute units underutilized during single-request decoding.
+
+Speculative decoding ([Leviathan et al.](https://arxiv.org/abs/2211.17192); [Chen et al.](https://arxiv.org/abs/2302.01318)) breaks this bottleneck by separating proposal from verification. A lightweight drafter proposes $K$ continuation tokens sequentially, and the target evaluates all $K$ positions in one parallel forward pass.
+
+<FlashVerify />
+
+In greedy decoding, if the first two of three proposed tokens match the target's top choice and the third disagrees, we commit the first two, emit the target's token at position three, and discard the remaining suffix. If all $K$ proposals match, the target also emits a bonus token, committing $K+1$ tokens in one target pass. Under exact arithmetic, the target model alone governs the output; we return to finite-precision behavior in Section 6.
+
+## 2. Reusing the target's intermediate representations
+
+Rather than maintaining a separate small language model, the [EAGLE](https://arxiv.org/abs/2401.15077) family reuses intermediate representations already computed by the target. [EAGLE-3](https://arxiv.org/abs/2503.01840) extends this with multi-layer feature fusion and Training-Time Test (TTT), which during training feeds the drafter its own hidden states from earlier draft steps, matching inference.
+
+Adapting this design to Bilge-9B-base, Mavera-FLASH-9B taps residual outputs at layers 12, 24 and 35 (one-based indexing), concatenates the three 4,096-dimensional vectors, and projects them back to Bilge's hidden width:
+
+$$f_t=F\bigl[h_t^{(12)};\,h_t^{(24)};\,h_t^{(35)}\bigr].$$
+
+<FlashArchitecture />
+
+The fused feature and next-token embedding condition a single Transformer draft block applied recurrently across draft steps—far cheaper than three additional 36-layer passes. The trainable drafter has **167,788,800 parameters** (~1.86% of Bilge's nominal count), excluding serving allocations such as the exported draft head and runtime buffers.
+
+Matching tap conventions between training and serving was essential: layer indices alone are not enough, because residual inclusion and normalization order must match exactly. We verified all three taps against live vLLM execution (per-layer cosine similarity $\ge 0.99997$, identical first draft token).
+
+## 3. Learning the target's distribution
+
+A drafter does not need to solve problems better than its target; predicting the exact token Bilge is about to emit—even when wrong—still accelerates decoding.
+
+Explicit multi-horizon KL distillation over Bilge's 144,000-token vocabulary requires retaining large probability matrices across horizons. We therefore adapted the KL gradient-recovery mechanism introduced as **Soft-MTP** by Jayden Teoh in [Multi-Token Prediction Done Right](https://arxiv.org/abs/2610.38331). Whereas the original paper trains multi-token prediction heads jointly with a language-model backbone, we adapt the identity to train an external drafter over a frozen backbone and shared readout $W$.
+
+Let $p$ be the drafter's distribution at future position $t+k$, $q$ Bilge's distribution at that position, and $e_y$ the one-hot target token. Starting from
+
+$$p-e_y=(p-q)+(q-e_y),$$
+
+multiplying by $W^\top$ gives
+
+$$W^\top(p-q)=W^\top(p-e_y)-W^\top(q-e_y).$$
+
+The left side is the hidden-state gradient of the detached-teacher forward KL $\mathrm{KL}(q\,\|\,p)$; the right side is the difference of two cross-entropy gradients sharing $y$. A forward-neutral straight-through term routes the target gradient into the drafter (scaled to align loss normalizers), recovering the exact KL hidden-state gradient without materializing full $V$-sized probability tensors. This equivalence holds for the **hidden-state gradient** (requiring a shared frozen $W$), not for the scalar loss value, which differs from KL by teacher entropy and constant terms.
+
+In a controlled ablation (198 steps, 484K tokens, $K=2$), Soft-MTP and explicit KL achieved nearly identical first-horizon agreement (41.93% vs 41.95%; hard-label MTP 41.43%) while lowering peak GPU memory from 25.14 GB to 21.98 GB, though step time did not improve (1.98 s vs 1.91 s/step). Soft-MTP is therefore a memory optimization here, not an accuracy gain.
+
+## 4. A smaller vocabulary for the drafter
+
+Bilge's 144,000 × 4,096 output head occupies ~1.18 GB in BF16; streaming it on every draft step erodes the benefit of a small draft block. Following [FR-Spec](https://arxiv.org/abs/2502.14856), we restrict only the drafter's head to frequent tokens while Bilge still verifies over all 144,000 tokens. If the target's choice lies outside the draft vocabulary, verification simply rejects and emits it.
+
+We release **Mavera-FLASH-9B (16K)** (~131 MB BF16) and **Mavera-FLASH-9B (32K)** (~262 MB). Held-out overall coverage was 85.24% (16K) and 91.73% (32K)—81.31% and 89.99% on Turkish text—yet both averaged 0.84 accepted tokens/round in our 42-prompt vLLM evaluation, making 16K faster overall (1.729× vs 1.700×). We therefore default to 16K and retain 32K for rare-token workloads.
+
+Speculative length $K$ introduces a similar trade-off. Ignoring termination, accepting $A$ draft tokens emits $1+\mathbb{E}[A]$ tokens per round, yielding an approximate decode speedup
+
+$$S\approx\frac{(1+\mathbb{E}[A])\,C_{\mathrm{AR}}}{C_d(K)+C_v(K)+C_{\mathrm{sched}}(K)}.$$
+
+<FlashSpeedPlayground />
+
+For the 32K export, raising $K$ from 3 to 4 increased mean accepted tokens from 0.84 to 0.91 per round, but net end-to-end speedup dipped from 1.700× to 1.682×. Maximizing acceptance and minimizing latency are distinct objectives, so we keep $K=3$ as the default.
+
+## 5. Measured results on Bilge-9B-base
+
+Scaling the training pool from an initial 1.22M-token drafter to an expanded 4.65M-token pool (including long-context prefixes used only as context; 4.63M supervised positions) raised validation first-horizon top-1 agreement from 41.57% to 50.01% on our 160-prompt validation set (also used to select the final checkpoint), with tapering gains at the end.
+
+In native vLLM (0.35.0, A100-80GB, BF16, CUDA graphs, greedy, single-request, max 192 tokens, one timed run per prompt after warm-up), **Mavera-FLASH-9B (16K)** achieved a **1.729×** ratio of summed end-to-end latencies across 42 prompts including prefill (paired bootstrap 95% CI: 1.592–1.895), lifting throughput from **81.30** to **139.26 tokens/s** (throughput ratio 1.713×; unweighted mean of per-prompt ratios is 1.867× and is not used as our headline figure). An overlap audit identified 4 overlapping prompts (1 exact math prompt and 3 near-duplicate templates); excluding them yields **1.706×** (95% CI: 1.567–1.862, $n=38$).
+
+<FlashBenchmarks />
+
+Domain speedups (6 prompts each) span 2.238× (math), 2.148× (Python), 2.041× (SQL), 1.808× (English prose), and ~1.38× (Turkish prose, Turkish QA, JSON). Two limits are essential:
+
+- **Context length:** Speedup drops from ~1.57× (128 tokens) and ~1.35× (2K) to **~1.06× at 4K–8K tokens** (1.058× at 4K, 1.070× at 8K; 3 prompts/length). Because these prompts overlap drafter training documents, they act as an **in-distribution diagnostic** rather than clean held-out evidence; out-of-distribution long-context gains may be even smaller.
+- **Concurrency:** Aggregate throughput gains shrink under load—+28.1% at $c=4$, +24.6% at $c=8$, and +15.8% at $c=16$.
+
+Across a 6,607-item active-speculation evaluation on an A100-40GB in default BF16 mode:
+
+| Benchmark | N | Bilge AR (%) | Mavera-FLASH-9B 16K (%) | Δ (pp) |
+| --- | ---: | ---: | ---: | ---: |
+| GSM8K-TR (3-shot) | 1,319 | 65.88 | 65.35 | −0.53 |
+| ARC-Challenge-TR (Gen-MC) | 1,172 | 73.46 | 73.46 | 0.00 |
+| HellaSwag-TR (Gen-MC) | 1,554 | 68.60 | 68.53 | −0.06 |
+| PIQA-TR (Gen-MC) | 1,838 | 69.37 | 69.42 | +0.05 |
+| HumanEval pass@1 | 164 | 31.10 | 29.88 | −1.22 |
+| MBPP pass@1 | 500 | 28.80 | 30.20 | +1.40 |
+| Local SQL-Exec (TR+EN) | 60 | 76.67 | 81.67 | +5.00 |
+
+Because default BF16 serving is not bit-identical, GSM8K-TR outputs matched verbatim on **535 / 1,319** items. Score deltas reflect finite-precision divergence and evaluation noise, not learned capability changes. The −0.53 pp GSM8K-TR delta meets a −2 pp non-inferiority margin (95% CI: −1.90 to +0.83 pp); HumanEval has wider uncertainty (17.68% capped in both modes), Local SQL-Exec has 60 procedurally generated items, and Gen-MC answers are ~2 tokens long so speculation is lightly exercised.
+
+Separately, attaching an auxiliary multi-token prediction objective via backbone LoRA ([Gloeckle et al.](https://arxiv.org/abs/2404.19737)) showed no overall predictive advantage against a matched-token next-token control and is excluded from the release.
+
+## 6. Numerical equivalence in practice
+
+Unchanged weights and exact verification guarantee identical greedy outputs only under exact arithmetic. On GPUs, verifying $K+1$ tokens simultaneously alters GEMM reduction order; in BF16, rounding differences can flip near-tied logits and diverge downstream (535/1,319 exact on GSM8K-TR; 10/40 on a 40-prompt determinism check).
+
+Following [Thinking Machines Lab](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) and [vLLM batch invariance](https://docs.vllm.ai/en/stable/features/batch_invariance/), setting `VLLM_BATCH_INVARIANT=1` on an A100-40GB yielded **360 / 360** exact greedy matches (160/160 exact token-ID sequences across 40 sequential and 120 batched prompts, plus 200/200 exact text and length matches on GSM8K-TR). In single-request latency-oriented serving, Mavera-FLASH-9B (16K) reached 43.34 vs 26.37 tokens/s (**1.644×**, though ~2.5× slower in absolute terms than default mode). In the 120-prompt batched run, however, speculation ran at **0.74×** (2,141 vs 2,884 tokens/s)—slower than batch-invariant autoregressive decoding. These exactness results apply only to the tested greedy A100 vLLM setup, not stochastic sampling or untested hardware.
+
+Mavera-FLASH-9B is a practical inference extension for Bilge-9B-base rather than a new foundation model. Separating draft agreement, serving-regime latency, and numerical reproducibility proved just as important as training the drafter itself.
+
+### References
+
+- Leviathan et al., [Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192), 2023; Chen et al., [Accelerating Large Language Model Decoding with Speculative Sampling](https://arxiv.org/abs/2302.01318), 2023.
+- Li et al., [EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty](https://arxiv.org/abs/2401.15077), 2024; Li et al., [EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test](https://arxiv.org/abs/2503.01840), 2025.
+- Teoh, [Multi-Token Prediction Done Right](https://arxiv.org/abs/2610.38331), 2026 (preprint).
+- Zhao et al., [FR-Spec: Accelerating Large-Vocabulary Language Models via Frequency-Ranked Speculative Sampling](https://arxiv.org/abs/2502.14856), 2025.
+- Gloeckle et al., [Better & Faster Large Language Models via Multi-token Prediction](https://arxiv.org/abs/2404.19737), 2024.
+- Thinking Machines Lab, [Defeating Nondeterminism in LLM Inference](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/), 2025; [vLLM Batch Invariance](https://docs.vllm.ai/en/stable/features/batch_invariance/).

@@ -1,0 +1,54 @@
+---
+import VisualizationFrame from '@/visualizations/core/VisualizationFrame.astro';
+
+const id = `viz-vlm-pipeline-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<VisualizationFrame
+  id={id}
+  title="From Pixels to 64 Visual Tokens — Mavera-9B-VLM Interface"
+  badge="Conceptual Pipeline · Canvas 2D"
+  layout="wide"
+  lang="en"
+  caption="Illustrative architecture walkthrough using a local 256×256 synthetic scene — does not show actual extracted SigLIP 2 or projector activations from the released checkpoint. Global Weight Compensation is disabled in the released model."
+  accessibleDescription="Step-by-step interactive pipeline of Mavera-9B-VLM: 256×256 RGB image partitioned into a 16×16 patch grid by frozen SigLIP 2 Base/16 (256×768), compressed via 8×8 adaptive average pooling (64×768), augmented with learned row and column position embeddings, mapped by a two-layer GELU MLP projector and fixed native-scale LayerNorm into 64×4096 visual embeddings, and prepended to text tokens inside Bilge-9B-base with QLoRA."
+>
+  <div data-vision-pipeline data-image-src="/mavera/sample-scene-256.png">
+    <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.75rem;">
+      <button type="button" class="viz-btn" data-vp-stage="0" aria-pressed="false">1. 256×256 RGB</button>
+      <button type="button" class="viz-btn" data-vp-stage="1" aria-pressed="false">2. 16×16 SigLIP 2</button>
+      <button type="button" class="viz-btn" data-vp-stage="2" aria-pressed="true">3. 8×8 Pool</button>
+      <button type="button" class="viz-btn" data-vp-stage="3" aria-pressed="false">4. 2D Pos + MLP</button>
+      <button type="button" class="viz-btn" data-vp-stage="4" aria-pressed="false">5. Bilge-9B + QLoRA</button>
+    </div>
+
+    <canvas
+      data-vp-canvas
+      style="width:100%; border:1px solid var(--border); background:#F8F7F3; cursor:crosshair;"
+      aria-label="Interactive pixel-to-visual-token pipeline diagram"
+    ></canvas>
+
+    <div
+      data-vp-status
+      style="margin-top:0.6rem; padding:0.65rem 0.85rem; border:1px solid var(--border); background:var(--bg); font-family:var(--font-mono); font-size:0.75rem; line-height:1.5; color:var(--fg-muted);"
+    >
+      256×256 RGB → frozen SigLIP 2 Base/16 (16×16 = 256×768) → 8×8 adaptive average pooling (64×768) → learned row/col embeddings + 2-layer GELU MLP + native-scale norm (64×4096) → Bilge-9B-base + QLoRA.
+    </div>
+
+    <div class="viz-controls" style="margin:0.85rem -1rem -1rem;">
+      <div class="viz-control-group">
+        <button type="button" class="viz-btn viz-btn--accent" data-vp-next>Step →</button>
+        <button type="button" class="viz-btn" data-vp-play aria-pressed="false">Play</button>
+        <button type="button" class="viz-btn" data-vp-reset>Reset</button>
+      </div>
+      <span style="font-family:var(--font-mono); font-size:0.73rem; color:var(--fg-subtle);">
+        Click or hover any 8×8 pooled region on the image to trace its 4 source patches → visual token slot.
+      </span>
+    </div>
+  </div>
+</VisualizationFrame>
+
+<script>
+  import { initVisionPipeline } from '@/visualizations/vlm/visionPipelineClient';
+  document.querySelectorAll<HTMLElement>('[data-vision-pipeline]').forEach(initVisionPipeline);
+</script>
