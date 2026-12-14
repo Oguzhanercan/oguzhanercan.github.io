@@ -111,14 +111,22 @@ const citeLabel = lang === 'tr' ? 'Atıf (BibTeX)' : 'Cite this article (BibTeX)
     {(draft || devOnly) && (
       <div class="sci-note sci-note--warning" style="max-width:var(--article-width); margin-top:0;">
         <div class="sci-note__label">
-          {devOnly
-            ? 'Geliştirme / Doğrulama Taslağı (Yayınlanmaz)'
-            : 'Taslak Makale — Henüz Yayınlanmadı'}
+          {lang === 'en'
+            ? devOnly
+              ? 'Development Validation Draft (Not Published)'
+              : 'Draft Article — Pending Review & Release Approval'
+            : devOnly
+              ? 'Geliştirme / Doğrulama Taslağı (Yayınlanmaz)'
+              : 'Taslak Makale — Henüz Yayınlanmadı'}
         </div>
         <p>
-          {devOnly
-            ? 'Bu sayfa yalnızca bilimsel yazı, LaTeX ve etkileşimli görselleştirme altyapısını test etmek amacıyla geliştirme ortamında üretilir; üretim derlemesine ve herkese açık arşive dahil edilmez.'
-            : 'Bu makale taslak aşamasındadır (draft: true). Nihai deney sonuçları, lisans/isimlendirme kontrolleri ve doğrulamalar tamamlanmadan herkese açık arşive alınmaz.'}
+          {lang === 'en'
+            ? devOnly
+              ? 'This page exists only in local development to validate scientific typography, KaTeX, and interactive visualizations; it is excluded from production builds.'
+              : 'This essay is currently in draft mode (draft: true) and excluded from public production builds, sitemap, and RSS until naming/licensing checks and final release approval are completed.'
+            : devOnly
+              ? 'Bu sayfa yalnızca bilimsel yazı, LaTeX ve etkileşimli görselleştirme altyapısını test etmek amacıyla geliştirme ortamında üretilir; üretim derlemesine ve herkese açık arşive dahil edilmez.'
+              : 'Bu makale taslak aşamasındadır (draft: true). Nihai deney sonuçları, lisans/isimlendirme kontrolleri ve doğrulamalar tamamlanmadan herkese açık arşive alınmaz.'}
         </p>
       </div>
     )}

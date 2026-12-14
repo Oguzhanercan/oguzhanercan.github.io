@@ -1,0 +1,80 @@
+---
+import VisualizationFrame from '@/visualizations/core/VisualizationFrame.astro';
+
+const id = `viz-vlm-align-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<VisualizationFrame
+  id={id}
+  title="Orthogonal Procrustes Alignment (3D Toy) & Early Prototype Retrieval"
+  badge="Toy 3D WebGL + Reported Prototype"
+  layout="wide"
+  lang="en"
+  accessibleDescription="Two-panel view separating a toy 3D orthogonal Procrustes rotation (showing how an orthogonal transformation aligns corresponding point sets while preserving pairwise distances) from reported early-prototype retrieval metrics across 10, 100, and 1,000 fit pairs (R@1: 4%, 20.5%, 42%; R@5: 17.5%, 56.5%, 80.5% on 200 dev pairs)."
+>
+  <div data-rep-alignment data-data-url="/visualization-data/vlm-benchmarks.json">
+    <div style="display:grid; grid-template-columns:minmax(0, 1.55fr) minmax(220px, 1fr); gap:1rem; align-items:stretch;" class="ra-grid">
+      <div>
+        <div style="display:flex; flex-wrap:wrap; gap:0.4rem 1rem; margin-bottom:0.5rem; font-family:var(--font-mono); font-size:0.72rem; color:var(--fg-muted);">
+          <span><span style="display:inline-block;width:8px;height:8px;background:#1D4E68;margin-right:4px;"></span>Source set A (rotating)</span>
+          <span><span style="display:inline-block;width:8px;height:8px;background:#8B1E24;margin-right:4px;"></span>Target set B (anchored)</span>
+        </div>
+        <div
+          data-ra-three
+          style="width:100%; height:320px; border:1px solid var(--border); background:#F8F7F3; cursor:grab; touch-action:none;"
+          aria-label="Interactive 3D orthogonal Procrustes canvas"
+        >
+          <div style="display:grid; place-items:center; height:100%; font-family:var(--font-mono); font-size:0.76rem; color:var(--fg-subtle);">
+            Loading 3D Procrustes view…
+          </div>
+        </div>
+      </div>
+
+      <aside
+        data-ra-retrieval
+        style="border:1px solid var(--border); background:var(--bg); padding:0.9rem 1rem; display:flex; flex-direction:column; justify-content:center;"
+      >
+        <p style="margin:0; font-family:var(--font-mono); font-size:0.76rem; color:var(--fg-muted);">
+          Early prototype retrieval (200 dev pairs): 10 fit pairs → 4% R@1 / 17.5% R@5; 100 → 20.5% / 56.5%; 1,000 → 42% / 80.5%.
+        </p>
+      </aside>
+    </div>
+
+    <div
+      data-ra-readout
+      style="margin-top:0.6rem; font-family:var(--font-mono); font-size:0.74rem; color:var(--fg-muted);"
+    >
+      Toy Procrustes rotation preserves intra-set distances while minimizing ‖AR − B‖_F.
+    </div>
+
+    <div class="viz-controls" style="margin:0.85rem -1rem -1rem;">
+      <div class="viz-control-group">
+        <button type="button" class="viz-btn viz-btn--accent" data-ra-play aria-pressed="true">Pause</button>
+        <button type="button" class="viz-btn" data-ra-reset>Reset</button>
+      </div>
+      <label class="viz-control-group" style="flex:1; min-width:170px;">
+        <span>Rotation R(α):</span>
+        <input type="range" min="0" max="100" value="25" class="viz-slider" data-ra-slider style="flex:1;" />
+        <span data-ra-val style="min-width:3.5ch; text-align:right;">25%</span>
+      </label>
+      <div class="viz-control-group">
+        <button type="button" class="viz-btn" data-ra-cam="iso">Iso</button>
+        <button type="button" class="viz-btn" data-ra-cam="front">Front</button>
+        <button type="button" class="viz-btn" data-ra-cam="top">Top</button>
+      </div>
+    </div>
+  </div>
+</VisualizationFrame>
+
+<style>
+  @media (max-width: 720px) {
+    .ra-grid {
+      grid-template-columns: 1fr !important;
+    }
+  }
+</style>
+
+<script>
+  import { initRepresentationAlignment } from '@/visualizations/vlm/representationAlignmentClient';
+  document.querySelectorAll<HTMLElement>('[data-rep-alignment]').forEach(initRepresentationAlignment);
+</script>

@@ -1,0 +1,33 @@
+---
+import VisualizationFrame from '@/visualizations/core/VisualizationFrame.astro';
+
+const id = `viz-vlm-grounding-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<VisualizationFrame
+  id={id}
+  title="Teacher-Forced Visual Grounding vs. Free-Running Caption Reliability"
+  badge="Reported Measurements · HOLD"
+  layout="wide"
+  lang="en"
+  accessibleDescription="Interactive explorer of reported V3.1 Main-100 measurements: teacher-forced grounding gap rose from 1.209 to 1.851 nats per token on 40 sealed photos while useful captions moved only from 8 to 10 (p=0.727) and material errors stayed at 25/40; also includes matched fixed subsets and full/pending release benchmark status."
+>
+  <div data-grounding-lab data-data-url="/visualization-data/vlm-benchmarks.json">
+    <div role="tablist" aria-label="VLM evaluation views" style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.85rem;">
+      <button type="button" role="tab" class="viz-btn viz-btn--accent" data-gl-tab="audit" aria-selected="true" aria-pressed="true">40-Photo Grounding vs. Captions</button>
+      <button type="button" role="tab" class="viz-btn" data-gl-tab="subsets" aria-selected="false" aria-pressed="false">Matched Fixed Subsets</button>
+      <button type="button" role="tab" class="viz-btn" data-gl-tab="release" aria-selected="false" aria-pressed="false">Full &amp; Pending Suites (HOLD)</button>
+    </div>
+
+    <div data-gl-panel style="min-height:220px;">
+      <p style="font-family:var(--font-mono); font-size:0.78rem; color:var(--fg-muted);">
+        Same 40 photos: grounding gap increased 1.209 → 1.851 nats/token (95% CI [1.389, 2.344]), useful captions moved 8/40 → 10/40 (p=0.727; Qwen matched 31/40), material errors remained 25/40. Full CV-Bench (2,638): 48.86% (Qwen cap correction pending). Release decision: HOLD.
+      </p>
+    </div>
+  </div>
+</VisualizationFrame>
+
+<script>
+  import { initGroundingLab } from '@/visualizations/vlm/groundingLabClient';
+  document.querySelectorAll<HTMLElement>('[data-grounding-lab]').forEach(initGroundingLab);
+</script>

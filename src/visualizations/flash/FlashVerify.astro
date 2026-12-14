@@ -1,0 +1,56 @@
+---
+import VisualizationFrame from '@/visualizations/core/VisualizationFrame.astro';
+
+const id = `viz-flash-verify-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<VisualizationFrame
+  id={id}
+  title="Block Proposal and Parallel Greedy Verification"
+  badge="Illustrative Simulation"
+  layout="wide"
+  lang="en"
+  accessibleDescription="Illustrative greedy speculative decoding simulation showing how a lightweight drafter proposes K candidate tokens and the target model verifies them in one parallel forward pass, keeping accepted tokens, emitting the target token at the first mismatch, and discarding the suffix."
+>
+  <div data-flash-verify>
+    <div style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-bottom:0.85rem;">
+      <button type="button" class="viz-btn" data-fv-preset="partial" aria-pressed="true">Partial accept (2/3)</button>
+      <button type="button" class="viz-btn" data-fv-preset="full" aria-pressed="false">All accepted (+1 bonus)</button>
+      <button type="button" class="viz-btn" data-fv-preset="early" aria-pressed="false">First mismatch (0/3)</button>
+    </div>
+
+    <div
+      data-fv-stage
+      style="padding:0.95rem 1rem; border:1px solid var(--border); background:var(--bg); min-height:178px;"
+    >
+      <p style="margin:0; font-family:var(--font-mono); font-size:0.78rem; color:var(--fg-muted);">
+        Prefix: <code>for i in range(</code> → Draft (K=3): <code>len ✓</code> <code>( ✓</code> <code>items ✕</code> → Target emits <code>len ( data</code> and discards any remaining suffix.
+      </p>
+    </div>
+
+    <p
+      data-fv-summary
+      style="margin:0.65rem 0 0; font-size:0.86rem; line-height:1.52; color:var(--fg-muted);"
+    >
+      First two proposals match; position 3 disagrees ("items" vs "data"), so the target emits "data" and discards the speculative suffix.
+    </p>
+
+    <div class="viz-controls" style="margin:0.85rem -1rem -1rem;">
+      <div class="viz-control-group">
+        <button type="button" class="viz-btn viz-btn--accent" data-fv-play aria-pressed="true">Pause</button>
+        <button type="button" class="viz-btn" data-fv-step>Step</button>
+        <button type="button" class="viz-btn" data-fv-reset>Reset</button>
+      </div>
+      <label class="viz-control-group">
+        <span>Draft depth K:</span>
+        <input type="range" min="2" max="5" value="3" class="viz-slider" data-fv-k style="width:86px;" />
+        <span data-fv-k-val style="min-width:1.5ch;">3</span>
+      </label>
+    </div>
+  </div>
+</VisualizationFrame>
+
+<script>
+  import { initFlashVerify } from '@/visualizations/flash/flashVerifyClient';
+  document.querySelectorAll<HTMLElement>('[data-flash-verify]').forEach(initFlashVerify);
+</script>

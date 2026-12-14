@@ -9,6 +9,7 @@ interface Props {
   accessibleDescription: string;
   fallbackImage?: string;
   fallbackAlt?: string;
+  lang?: 'en' | 'tr';
 }
 
 const {
@@ -21,19 +22,31 @@ const {
   accessibleDescription,
   fallbackImage,
   fallbackAlt,
+  lang = 'en',
 } = Astro.props;
+
+const figPrefix = lang === 'tr' ? 'Şekil' : 'Figure';
+const fsOpenLabel = lang === 'tr' ? 'Tam Ekran' : 'Fullscreen';
+const fsCloseLabel = lang === 'tr' ? 'Çıkış' : 'Exit';
+const fsAria = lang === 'tr' ? 'Tam ekran geçişi' : 'Toggle fullscreen';
+const noJsNote =
+  lang === 'tr'
+    ? 'Not: Etkileşimli görselleştirme için JavaScript etkinleştirilmelidir.'
+    : 'Note: Interactive controls require JavaScript; static summary shown above.';
 ---
 
 <figure
   class={`viz-frame ${layout === 'wide' ? 'viz-frame--wide' : ''}`}
   id={id}
   data-viz-frame={id}
+  data-fs-open={fsOpenLabel}
+  data-fs-close={fsCloseLabel}
   aria-label={title}
 >
   <div class="viz-header">
     <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
       <span class="viz-header__title">
-        {figureNumber ? `Şekil ${figureNumber} — ${title}` : title}
+        {figureNumber ? `${figPrefix} ${figureNumber} — ${title}` : title}
       </span>
       {badge && <span class="viz-header__badge">{badge}</span>}
     </div>
@@ -41,10 +54,10 @@ const {
       type="button"
       class="viz-btn"
       data-viz-fullscreen
-      aria-label="Tam ekran geçişi"
-      title="Tam ekran"
+      aria-label={fsAria}
+      title={fsOpenLabel}
     >
-      Tam Ekran
+      {fsOpenLabel}
     </button>
   </div>
 
@@ -59,9 +72,11 @@ const {
         {fallbackImage ? (
           <img src={fallbackImage} alt={fallbackAlt ?? title} style="margin-bottom:0.75rem;" />
         ) : null}
-        <p style="margin:0;">{accessibleDescription}</p>
-        <p style="margin:0.4rem 0 0; font-family:var(--font-mono); font-size:0.74rem;">
-          Not: Etkileşimli görselleştirme için JavaScript etkinleştirilmelidir.
+        <slot name="static-fallback">
+          <p style="margin:0;">{accessibleDescription}</p>
+        </slot>
+        <p style="margin:0.45rem 0 0; font-family:var(--font-mono); font-size:0.74rem;">
+          {noJsNote}
         </p>
       </div>
     </noscript>
@@ -71,7 +86,7 @@ const {
 
   {caption && (
     <figcaption class="viz-caption">
-      {figureNumber && <span class="sci-figure__num">Şekil {figureNumber}.</span>}
+      {figureNumber && <span class="sci-figure__num">{figPrefix} {figureNumber}.</span>}
       {caption}
     </figcaption>
   )}
@@ -82,6 +97,8 @@ const {
     const fsBtn = frame.querySelector<HTMLButtonElement>('[data-viz-fullscreen]');
     if (!fsBtn || fsBtn.dataset.bound === 'true') return;
     fsBtn.dataset.bound = 'true';
+    const openLbl = frame.dataset.fsOpen || 'Fullscreen';
+    const closeLbl = frame.dataset.fsClose || 'Exit';
 
     fsBtn.addEventListener('click', async () => {
       try {
@@ -96,7 +113,7 @@ const {
     });
 
     document.addEventListener('fullscreenchange', () => {
-      fsBtn.textContent = document.fullscreenElement === frame ? 'Çıkış' : 'Tam Ekran';
+      fsBtn.textContent = document.fullscreenElement === frame ? closeLbl : openLbl;
     });
   });
 </script>

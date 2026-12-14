@@ -1,68 +1,140 @@
 ---
-title: "Bir dil modeli neden her seferinde yalnızca bir token üretir?"
-subtitle: "Bilge 9B FLASH: Spekülatif çözümleme ile çıkarım hızlandırması üzerine araştırma notları (Taslak)."
-description: "Bilge-9B çıkarım gecikmesini hedef dağılımı koruyarak azaltmaya yönelik spekülatif çözümleme araştırma taslağı."
+title: "Making Bilge 9B faster with speculative decoding"
+description: "Bilge 9B FLASH: adapting EAGLE-3, Soft-MTP and frequency-ranked drafting to an existing Turkish language model."
 date: 2026-12-14
-lang: tr
+lang: en
 category: research-post
-tags:
-  - efficient-inference
-  - speculative-decoding
-  - foundation-models
+tags: [inference, speculative-decoding, language-models]
 draft: true
 projectSlug: "bilge-9b-flash"
-attribution: "Bilge ile geliştirilmiştir / Built with Bilge — Bu çalışma TÜBİTAK BİLGEM tarafından geliştirilen Bilge-9B taban modeli üzerine inşa edilmiştir."
-licenseUrl: "https://bilge.gov.tr/license"
+attribution: "Built with Bilge — Target model: TÜBİTAK BİLGEM's Bilge-9B-base."
+licenseUrl: "https://www.bilge.gov.tr/license/"
 ---
 
-import Note from '@/components/scientific/Note.astro';
-import Experiment from '@/components/scientific/Experiment.astro';
+import FlashVerify from '@/visualizations/flash/FlashVerify.astro';
+import FlashArchitecture from '@/visualizations/flash/FlashArchitecture.astro';
+import FlashSpeedPlayground from '@/visualizations/flash/FlashSpeedPlayground.astro';
+import FlashBenchmarks from '@/visualizations/flash/FlashBenchmarks.astro';
 
-<Note type="warning" title="Yayın Öncesi İsimlendirme ve Lisans Kontrolü">
-  Bu makale taslak modundadır (<code>draft: true</code>). <strong>Bilge 9B FLASH</strong> çalışma adı, TÜBİTAK Bilge Topluluk Lisansı v1.0 Marka ve İsimlendirme Politikası (<a href="https://bilge.gov.tr/license">bilge.gov.tr/license</a>) kapsamında &ldquo;Bilge&rdquo; ön ekini kullandığı için yayın öncesinde resmi yetkilendirme veya uyumlu üçüncü taraf isimlendirme doğrulanmalıdır. Nihai hızlanma, gecikme ve kabul oranı ölçümleri doğrulandıktan sonra bu makaleye eklenecektir.
-</Note>
+The release of [Bilge-9B-base](https://huggingface.co/BILGEM-AI/Bilge-9B-base) by TÜBİTAK BİLGEM is an important contribution to the Turkish language model ecosystem. Having access to a pretrained base model makes it possible to work on its capabilities and infrastructure without repeating the cost of pretraining.
 
-## 1. Otoregresif Çıkarımın Bellek Bant Genişliği Darboğazı
+One area worth developing is inference efficiency. Speculative decoding is already a well-established approach to this problem, and recent work on feature-based drafting makes it particularly attractive for adapting existing models.
 
-Standart bir otoregresif dil modeli, $T$ uzunluğunda bir yanıt üretmek için ağırlıklarını $T$ kez bellekten yükler ve her adımda yalnızca tek bir token örnekler:
+For Bilge 9B FLASH, we combined ideas from EAGLE-3, Soft-MTP and FR-Spec, adapting them to Bilge's architecture and vocabulary. The result is a drafter with approximately 168 million trainable parameters, attached to an unchanged Bilge backbone. On an A100, it achieved a 1.73× end-to-end speedup in our single-request evaluation using native vLLM.
 
-$$
-p_\theta(x_1, \dots, x_T) = \prod_{t=1}^{T} p_\theta(x_t \mid x_{<t})
-$$
+The interesting part is how the three techniques complement one another, and what it takes to turn them into a working inference system.
 
-Modern donanımlarda tekil token üretimi çoğunlukla hesaplama (FLOP) değil, bellek bant genişliği sınırlıdır. Bu nedenle hedef modeli aynı ileri geçişte birden fazla aday tokenı paralel doğrulamak için kullanmak, çıktı dağılımını değiştirmeden duvar saati gecikmesini düşürmeye olanak tanır.
+## 1. Predicting a continuation before verifying it
 
-## 2. Spekülatif Çözümleme ve Kabul Kriteri
+Consider a model generating Python code. After `for i in range(`, some continuations are considerably easier to anticipate than others. Standard autoregressive decoding does not explicitly exploit this difference: each new token requires another pass through the same model.
 
-Taslak dağılımı $q(x_t \mid x_{<t})$ tarafından önerilen $K$ aday token, hedef model $p(x_t \mid x_{<t})$ tarafından tek bir ileri geçişte puanlanır. Her aday token aşağıdaki olasılıkla kabul edilir:
+The next-token distribution is given by
 
-$$
-\beta_t = \min\!\left(1,\; \frac{p(x_t \mid x_{<t})}{q(x_t \mid x_{<t})}\right)
-$$
+$$p_\theta(x_{t+1}\mid x_{1:t})=\operatorname{softmax}(Wh_t).$$
 
-İlk reddedilen konumda düzeltilmiş artık dağılımdan yeniden örnekleme yapılır:
+The KV cache saves us from recomputing keys and values for the preceding tokens, but the model still processes each new position through its layers. For single-request decoding, repeatedly reading large weight matrices from GPU memory is often a substantial part of the cost.
 
-$$
-p'(x) = \text{norm}\!\left(\max\!\big(0,\; p(x) - q(x)\big)\right)
-$$
+The speculative decoding algorithms introduced by [Leviathan et al.](https://arxiv.org/abs/2211.17192) and [Chen et al.](https://arxiv.org/abs/2302.01318) address this serial dependency by separating proposal from verification. A cheap drafter proposes a continuation; the original model evaluates that continuation in a block.
 
-Bu şema, üretilen nihai token dağılımının hedef model $p$ ile tam olarak aynı kalmasını garanti eder.
+<FlashVerify />
 
-## 3. Tasarım Seçimleri ve Uygulama
+*Illustrative simulation, not a trace of Bilge's predictions or measured latency.*
 
-*(Taslak bölümü — taslak mekanizması, doğrulama akışı ve sistem entegrasyonu detayları eklenecek.)*
+In greedy decoding, if the first two of three proposed tokens agree with the target but the third does not, we keep the first two and emit the target's choice at the third position. The remaining speculative suffix is discarded. If all proposals agree, the target can also supply an additional token.
 
-<Experiment title="Ölçüm Protokolü ve Donanım Kurulumu (Doldurulacak)">
-  Doğrulanmış donanım profilleri, kabul oranları ($\alpha$), taslak uzunluğu ($K$) taramaları ve token/saniye ölçümleri hazır olduğunda buraya eklenecektir.
-</Experiment>
+The target remains responsible for what is generated. Under exact arithmetic, an inaccurate drafter reduces the potential speedup rather than changing the greedy continuation. We will return to the numerical qualification of that statement later.
 
-## 4. Bulgular ve Gecikme Analizi
+## 2. Reusing the target's intermediate representations
 
-*(Taslak bölümü — doğrulanmış karşılaştırma tabloları ve etkileşimli grafikler eklenecek.)*
+A separate small language model is one way to obtain proposals. The [EAGLE](https://arxiv.org/abs/2401.15077) family offers an alternative: reuse intermediate representations that the target has already computed. [EAGLE-3](https://arxiv.org/abs/2503.01840) extends this approach through multi-layer feature fusion and Training-Time Test, exposing the drafter to its own intermediate predictions during training.
 
-## 5. Lisans ve Atıf
+We adapted this architecture to Bilge's 36-layer decoder. FLASH takes the residual outputs of layers 12, 24 and 35 (using one-based indexing), concatenates the three 4,096-dimensional vectors, and projects them back to the model's hidden dimension:
 
-Bilge ile geliştirilmiştir — https://bilge.gov.tr/license  
-Built with Bilge — https://bilge.gov.tr/license
+$$f_t=F[h_t^{(12)};h_t^{(24)};h_t^{(35)}].$$
 
-Bu çalışma, TÜBİTAK BİLGEM tarafından geliştirilen **Bilge-9B** taban modeline dayalıdır; bağımsız araştırma notudur ve aksi açıkça belirtilmedikçe TÜBİTAK veya TÜBİTAK BİLGEM onayı/sponsorluğu ima etmez.
+<FlashArchitecture />
+
+The fused feature and a token embedding condition a single draft Transformer block. The same block is reused for successive proposals. This is much cheaper than running three additional passes through Bilge itself.
+
+The trainable drafter contains 167.79 million parameters, roughly 1.86% of Bilge's nominal parameter count. This does not include every additional serving allocation, such as the exported output projection and runtime buffers.
+
+An important implementation detail was matching the feature extraction convention between training and vLLM. A layer number alone is not enough: whether a tensor includes the residual stream and whether it is taken before or after normalization also matter. We checked the three taps against the live runtime before scaling the training run.
+
+## 3. Learning the target's distribution
+
+A drafter need not be a better problem solver than its target. If Bilge is going to produce an incorrect mathematical answer, predicting that same answer can still be useful for acceleration. The training objective is agreement with the target distribution, not independent task accuracy.
+
+Explicit distillation over multiple future positions can be expensive with Bilge's 144,000-token vocabulary. For this reason, we adopted Jayden Teoh's Soft-MTP method from [Multi-Token Prediction Done Right](https://arxiv.org/abs/2610.38331).
+
+The underlying observation is an identity between gradients. Let $p$ be the draft distribution, $q$ the teacher distribution and $e_y$ the one-hot target. With a shared linear output head $W$,
+
+$$W^\top(p-q)=W^\top(p-e_y)-W^\top(q-e_y).$$
+
+The left side is the representation gradient of a detached-teacher KL objective. The right side is the difference between two cross-entropy gradients. By routing the aligned teacher gradient appropriately, Soft-MTP recovers the desired gradient without retaining both full probability matrices. The shared readout and correct alignment of prediction positions are essential to this construction.
+
+In our small controlled ablation, Soft-MTP and explicit KL obtained nearly identical first-horizon validation agreement (41.93% and 41.95%). Peak allocated GPU memory fell from 25.14 GB to 21.98 GB, although training did not become faster. The result supports the memory-saving application of Soft-MTP in this setting, not a claim of superior predictive accuracy.
+
+## 4. A smaller vocabulary for the drafter
+
+Bilge's output projection has 144,000 rows of width 4,096. In BF16, the matrix alone occupies approximately 1.18 GB. Reading it at every draft step can erode the benefit of a small draft block.
+
+We used the frequency-ranked vocabulary approach of [FR-Spec](https://arxiv.org/abs/2502.14856) to restrict the drafter's output projection to frequently occurring tokens. Bilge itself still evaluates the full vocabulary. If the correct token is absent from the draft vocabulary, the target can emit it during verification.
+
+We prepared 16K and 32K exports. The 16K projection occupies roughly 131 MB in BF16. Turkish token coverage on our held-out corpus was 81.31% for 16K and 89.99% for 32K, but acceptance was very similar in the 42-prompt serving evaluation. We therefore selected 16K as the default, retaining 32K as an alternative.
+
+Vocabulary size is only one trade-off. Longer proposals also increase the work required for each round. If $A$ denotes the number of accepted draft tokens and we ignore termination conditions, a round emits an average of $1+\mathbb E[A]$ tokens. An approximate decode speedup is
+
+$$S\approx\frac{(1+\mathbb E[A])C_{AR}}{C_d(K)+C_v(K)+C_{sched}(K)}.$$
+
+Here the denominator includes drafting, verification and scheduling costs.
+
+<FlashSpeedPlayground />
+
+*An illustrative cost model, not a measured GPU performance predictor.*
+
+In our initial experiments, proposing four tokens led to slightly more accepted tokens than proposing three, but took longer overall. The final native vLLM configuration uses three proposals per round. Maximizing acceptance and minimizing latency are not necessarily the same objective.
+
+## 5. Results on Bilge
+
+We scaled the training pool to 4.65 million unique token positions, combining Bilge-generated continuations with a separate corpus used for online distillation. On the same independent validation set, first-horizon agreement improved from 41.57% to 50.01% across training milestones. The gains tapered at the final milestone.
+
+We evaluated native vLLM on an A100-80GB with BF16, greedy decoding, concurrency one and a 192-token output budget. Across 42 prompts, FLASH 16K achieved a paired end-to-end speedup of **1.729×** (95% CI: 1.592–1.895), with reported throughput increasing from 81.30 to 139.26 tokens/s.
+
+<FlashBenchmarks />
+
+The speedup varied across domains: 2.238× for mathematics, 2.148× for Python, 2.041× for SQL and approximately 1.38× for Turkish prose and QA. Each domain contains only six prompts. These results should not be extrapolated to arbitrary workloads; at concurrency 16, aggregate throughput improved by approximately 15.8%.
+
+We also evaluated task performance with speculative generation enabled on an A100-40GB. The evaluation covered 6,607 items:
+
+| Benchmark | N | Bilge AR (%) | FLASH 16K (%) |
+| --- | ---: | ---: | ---: |
+| GSM8K-TR | 1,319 | 65.88 | 65.35 |
+| ARC-TR (Gen-MC) | 1,172 | 73.46 | 73.46 |
+| HellaSwag-TR (Gen-MC) | 1,554 | 68.60 | 68.53 |
+| PIQA-TR (Gen-MC) | 1,838 | 69.37 | 69.42 |
+| HumanEval pass@1 | 164 | 31.10 | 29.88 |
+| MBPP pass@1 | 500 | 28.80 | 30.20 |
+| Local SQL-Exec | 60 | 76.67 | 81.67 |
+
+The GSM8K-TR difference of −0.53 percentage points meets our predefined −2-point non-inferiority margin (paired 95% CI: −1.90 to +0.91). We do not establish the same statistical guarantee across all tasks. HumanEval in particular has wider uncertainty, and 17.68% of its outputs reached the token cap in both modes. Gen-MC uses generated answer choices rather than the conventional likelihood-scoring protocol.
+
+We also investigated whether an auxiliary MTP objective could improve the backbone itself. Against a matched-token next-token-prediction LoRA control, we found no overall predictive advantage. That research branch is not part of FLASH.
+
+## 6. Numerical equivalence in practice
+
+The theoretical greedy guarantee assumes that target verification and ordinary decoding compute the same scores. On a GPU, changing tensor shapes can change floating-point reduction order. Even a tiny perturbation may swap two nearly tied logits, after which generation proceeds from a different prefix.
+
+We encountered this issue in default BF16 execution. The [batch-invariance work by Thinking Machines Lab](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) and the corresponding support in vLLM provided a practical solution. With `VLLM_BATCH_INVARIANT=1`, ordinary and speculative decoding generated identical token sequences on all 360 tested greedy examples. FLASH ran at 43.34 tokens/s versus 26.37 for its batch-invariant AR baseline, a 1.644× speedup. Absolute throughput is lower than in the default mode. We have not established the same result for stochastic sampling or other GPU architectures.
+
+FLASH is an inference extension, not a new foundation model or a reasoning fine-tune. Its contribution is bringing several complementary techniques to Bilge and validating their interaction in a native serving runtime. The distinction between draft agreement, actual latency and numerical correctness matters just as much as the choice of drafter.
+
+**Built with Bilge.** Target model: TÜBİTAK BİLGEM's [Bilge-9B-base](https://huggingface.co/BILGEM-AI/Bilge-9B-base). [Bilge license](https://www.bilge.gov.tr/license/).
+
+### References
+
+- Leviathan et al., [Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192), 2023; Chen et al., [Accelerating Large Language Model Decoding with Speculative Sampling](https://arxiv.org/abs/2302.01318), 2023.
+- Li et al., [EAGLE](https://arxiv.org/abs/2401.15077), 2024; [EAGLE-3](https://arxiv.org/abs/2503.01840), 2025.
+- Teoh, [Multi-Token Prediction Done Right](https://arxiv.org/abs/2610.38331), 2026 (preprint).
+- Zhao et al., [FR-Spec](https://arxiv.org/abs/2502.14856), 2025.
+- Gloeckle et al., [Better & Faster Large Language Models via Multi-token Prediction](https://arxiv.org/abs/2404.19737), 2024.
+- Thinking Machines Lab, [Defeating Nondeterminism in LLM Inference](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/), 2025; [vLLM Batch Invariance](https://docs.vllm.ai/en/stable/features/batch_invariance/).

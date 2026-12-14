@@ -1,56 +1,142 @@
 ---
-title: "Bir dil modeline görmeyi nasıl öğretebiliriz?"
-subtitle: "Bilge 9B VLM: Görsel ve dilsel temsil uzaylarını hizalamak üzerine araştırma notları (Taslak)."
-description: "Görsel algı ve çok-modlu anlama yeteneklerini Bilge-9B üzerine eklemeye yönelik araştırma taslağı."
+title: "Teaching Bilge 9B to see"
+description: "Bilge 9B VLM: adapting visual representations, aligning modalities and measuring visual grounding."
 date: 2026-12-14
-lang: tr
+lang: en
 category: research-post
-tags:
-  - multimodal-learning
-  - representation-learning
-  - vision-language-models
+tags: [multimodal-learning, representation-learning, vision-language-models]
 draft: true
 projectSlug: "bilge-9b-vlm"
-attribution: "Bilge ile geliştirilmiştir / Built with Bilge — Bu çalışma TÜBİTAK BİLGEM tarafından geliştirilen Bilge-9B taban modeli üzerine inşa edilmiştir."
-licenseUrl: "https://bilge.gov.tr/license"
+attribution: "Built with Bilge — Language model: TÜBİTAK BİLGEM's Bilge-9B-base."
+licenseUrl: "https://www.bilge.gov.tr/license/"
 ---
 
-import Note from '@/components/scientific/Note.astro';
-import Experiment from '@/components/scientific/Experiment.astro';
+import VisionPipeline from '@/visualizations/vlm/VisionPipeline.astro';
+import RepresentationAlignment from '@/visualizations/vlm/RepresentationAlignment.astro';
+import PortalNormLab from '@/visualizations/vlm/PortalNormLab.astro';
+import GroundingLab from '@/visualizations/vlm/GroundingLab.astro';
 
-<Note type="warning" title="Yayın Öncesi İsimlendirme ve Lisans Kontrolü">
-  Bu makale taslak modundadır (<code>draft: true</code>). <strong>Bilge 9B VLM</strong> çalışma adı, TÜBİTAK Bilge Topluluk Lisansı v1.0 Marka ve İsimlendirme Politikası (<a href="https://bilge.gov.tr/license">bilge.gov.tr/license</a>) kapsamında &ldquo;Bilge&rdquo; ön ekini kullandığı için yayın öncesinde resmi yetkilendirme veya uyumlu üçüncü taraf isimlendirme doğrulanmalıdır. Nihai deney sonuçları, mimari ayrıntılar ve model bağlantıları doğrulandıktan sonra bu bölümler doldurulacaktır.
-</Note>
+The release of [Bilge-9B-base](https://huggingface.co/BILGEM-AI/Bilge-9B-base) by TÜBİTAK BİLGEM provides a valuable starting point for research on Turkish language models. Bilge was released as a text-only model, leaving multimodal adaptation as a natural direction for further work.
 
-## 1. Problem Tanımı
+There are several established ways to connect vision and language models. In this project, we explored two of them: first, the latent alignment approach of Platonic Reasoning, and later, the spatial visual prefix architecture popularized by LLaVA. More recent work on projector initialization and representation norms helped inform the subsequent experiments.
 
-Bir büyük dil modeli, ayrık metin tokenları üzerinde eğitilir; ham pikselleri doğrudan işleyemez. Görsel algı kazandırmanın temel sorusu, bir görüntü $I \in \R^{H \times W \times 3}$ ile dil modelinin gömme uzayı arasında anlamsal bilgiyi koruyan bir köprü kurmaktır:
+The resulting Bilge 9B VLM is a research preview trained on a single RTX 3090. It can answer visual questions and describe images in Turkish, although its reliability remains limited. The compute budget refers to adaptation only; both the language model and the vision encoder benefit from substantial prior pretraining.
 
-$$
-z_v = f_{\text{vision}}(I), \qquad h_v = g_{\text{proj}}(z_v) \in \R^{N \times d_{\text{LLM}}}
-$$
+What makes this project interesting to me is not simply that a language model can accept an image, but the gap between information present in a visual representation and information that a decoder can actually use.
 
-Burada $f_{\text{vision}}$ görüntüyü $N$ adet görsel temsile eşleyen kodlayıcıyı, $g_{\text{proj}}$ ise bu temsilleri dil modelinin gizli boyutuna ($d_{\text{LLM}}$) taşıyan çapraz-modal izdüşüm katmanını ifade eder.
+## 1. Images as a sequence of representations
 
-## 2. Temsil Uzayları ve Hizalama
+A Vision Transformer represents an image as a sequence of patch embeddings. As these embeddings pass through the encoder, they can incorporate context from other regions of the image. A patch representation is therefore more than a description of the pixels immediately beneath it.
 
-*(Taslak bölümü — seçilen görsel kodlayıcı, izdüşüm tasarımı ve eğitim aşamalarına dair doğrulanmış detaylar eklenecek.)*
+A language model also operates on a sequence of vectors. The dimensions and geometry of the two representation spaces, however, need not agree.
 
-## 3. Eğitim ve Veri Aşamaları
+<VisionPipeline />
 
-*(Taslak bölümü — eğitim verisi dağılımı, hizalama ve yönerge ince ayar protokolü eklenecek.)*
+*Illustrative patch grid and feature transformations, not activations extracted from the release checkpoint.*
 
-<Experiment title="Deney Günlüğü ve Hiperparametre Şablonu (Doldurulacak)">
-  Nihai eğitim hiperparametreleri, değerlendirme veri setleri ve ablasyon sonuçları doğrulandığında bu alana eklenecektir. Herhangi bir ölçüm sonucu doğrulanmadan yayınlanmayacaktır.
-</Experiment>
+The visual interface used by [LLaVA](https://arxiv.org/abs/2304.08485) is remarkably simple: a learnable projector maps the vision encoder's output to the language model's embedding dimension.
 
-## 4. Değerlendirme ve Nitel Analiz
+$$Z=f_v(I)\in\mathbb R^{N_v\times d_v},\qquad P=f_p(Z)\in\mathbb R^{N_v\times d}.$$
 
-*(Taslak bölümü — doğrulanmış değerlendirme tabloları, <code>BenchmarkTable</code> ve <code>ModelOutput</code> örnekleri eklenecek.)*
+Here $N_v$ is the number of visual tokens, $d_v$ the vision feature dimension and $d$ the language model's embedding dimension. The projected representations can be inserted into the decoder's input sequence alongside text embeddings. The model then predicts an answer conditioned on both the image and the question:
 
-## 5. Lisans ve Atıf
+$$p_\theta(y\mid I,q)=\prod_t p_\theta(y_t\mid P,E(q),y_{<t}).$$
 
-Bilge ile geliştirilmiştir — https://bilge.gov.tr/license  
-Built with Bilge — https://bilge.gov.tr/license
+The interface resolves the dimensional mismatch. Making those vectors meaningful to the decoder is a separate learning problem.
 
-Bu çalışma, TÜBİTAK BİLGEM tarafından geliştirilen **Bilge-9B** taban modeline dayalıdır; bağımsız araştırma notudur ve aksi açıkça belirtilmedikçe TÜBİTAK veya TÜBİTAK BİLGEM onayı/sponsorluğu ima etmez.
+## 2. An earlier approach: aligning latent spaces
+
+Before adopting a dense visual prefix, we experimented with [Platonic Reasoning](https://arxiv.org/abs/2611.41696), a recent work by Balestriero and LeCun on connecting semantic representations across modalities.
+
+We trained Bilge to interpret latent representations obtained from text, then analytically aligned features from a frozen [DINOv2](https://arxiv.org/abs/2304.07193) encoder with that latent space. The decoder training used text-derived latents, while the analytical alignment required paired image-text examples.
+
+The geometry is easiest to see in the classical orthogonal Procrustes problem. For centered, corresponding point sets $A$ and $B$ of equal dimension, the objective is
+
+$$R^*=\arg\min_{R^\top R=I}\|AR-B\|_F^2.$$
+
+Rather than learning an arbitrary mapping, we look for an orthogonal transformation that brings corresponding points together while preserving distances within each set.
+
+<RepresentationAlignment />
+
+*The 3D points illustrate the alignment problem; they are not extracted model embeddings. The retrieval figures alongside the simulation are measurements from our early prototype.*
+
+With ten alignment pairs, retrieval R@1 was 4%; with a thousand pairs, it reached 42%. More importantly, on an independent set of 116 object recognition questions, accuracy was 68.1% with the correct image and 1.7% with a shuffled image. The model was making use of the aligned visual representation.
+
+Counting and detailed captioning were much less successful. A compact global representation can convey the subject of a scene without retaining all the information about its layout or small objects. That is one plausible explanation for our results, rather than a general limitation established for Platonic Reasoning.
+
+We moved to spatial visual tokens in the subsequent experiments. The released architecture does not contain the original Platonic or Procrustes pathway.
+
+## 3. Projector geometry and scale
+
+For the spatial interface, we adopted a frozen [SigLIP 2](https://arxiv.org/abs/2502.14786) Base encoder. Its semantic and localization features come from its own pretraining; our work focuses on making them useful to Bilge.
+
+One of our early full-depth adaptation pilots performed poorly: only four of 44 natural spatial pairs were answered correctly on both images. We observed increasing visual-token norms and greater similarity between tokens at corresponding positions across different images.
+
+Two papers informed this stage of the project. Gröger et al.'s [Rethinking Projector Training in Multimodal LLMs](https://arxiv.org/abs/2610.18598) introduces PORTAL, an initialization method based on the geometry of visual features and language embeddings. Li et al.'s [The Unseen Bias](https://arxiv.org/abs/2512.08374) examines the consequences of norm discrepancies between visual and text representations in pre-norm multimodal decoders.
+
+PORTAL uses principal components and their associated standard deviations to initialize a mapping between the source and target distributions. The following visualization shows the intuition behind this operation. Matching the geometry of the distributions is useful as an initialization, but it does not establish semantic correspondence: a region containing a cat does not automatically become the embedding of the word *cat*.
+
+<PortalNormLab />
+
+*Illustrative distribution geometry and residual updates, not measured internal model dynamics.*
+
+The norm issue becomes clearer when considering a pre-norm Transformer block:
+
+$$h_{l+1}=h_l+F_l(\operatorname{Norm}(h_l)).$$
+
+For a residual vector with a larger norm, an update of a given magnitude represents a smaller relative change. This helps explain why the scale of the visual prefix deserves attention even when the model already contains normalization layers.
+
+We restored the earlier PORTAL-initialized projector, introduced a fixed LayerNorm calibrated to Bilge's native embedding scale, and continued joint training. On the same development fixtures, object recognition improved from 11/55 to 47/55, and controlled visual QA from 21/48 to 33/48. Since we changed the projector, normalization and training state together, we cannot attribute the improvement to any one intervention in isolation.
+
+## 4. Information in the encoder, information used by the decoder
+
+A spatial reasoning experiment illustrates why a good visual encoder is not sufficient. Suppose we ask whether an object is on the left or right in two images where the correct answers are opposite. A model that always answers “left” gets half of the individual questions right, yet fails every pair.
+
+We observed this behavior in early dense-prefix checkpoints: zero of 44 selected natural spatial pairs were answered correctly on both images. Meanwhile, a class-conditioned readout of SigLIP 2 features solved all 44 selected pairs. The readout had additional class information and the pairs were filtered, so the two results are not directly comparable as general benchmarks. They nevertheless suggest a useful distinction: some spatial information was accessible in the encoder features without being successfully used by the generative decoder.
+
+We subsequently moved from Q/V-only adaptation to full-depth, all-linear QLoRA, following [LoRA](https://arxiv.org/abs/2106.09685) and [QLoRA](https://arxiv.org/abs/2305.14314). The final architecture combines frozen SigLIP 2 features, a learned projector, native-scale normalization and an adapted Bilge decoder.
+
+The final continuation mixed captioning, general and compositional VQA, spatial and attribute questions, and recognition, with a small amount of text replay. This mixture was deliberate: several earlier caption-focused interventions improved particular aspects of descriptions while degrading spatial performance. The objective was to retain useful behavior across tasks rather than select a different checkpoint for each one.
+
+## 5. Grounding and reliable generation are different measurements
+
+To test visual conditioning, we evaluated the likelihood of a reference answer given its correct image and compared it with the likelihood of the same answer given a shuffled image:
+
+$$G=\mathrm{NLL}(y\mid I_{shuffle},q)-\mathrm{NLL}(y\mid I_{true},q).$$
+
+A positive value means that the reference answer receives greater conditional probability with the correct image. This is a teacher-forced measurement, however. It tells us nothing directly about the sequence the model generates when left to decode on its own.
+
+<GroundingLab />
+
+On the same 40 held-out photographs, this gap increased from 1.209 to 1.851 nats per supervised token between V3 and V3.1. Yet the number of useful and reliable captions moved only from eight to ten. The number containing material errors remained at 25. The change in caption utility was not statistically significant (paired exact test, $p=0.727$). The assessment used source-blind, model-assisted photo inspection rather than independent multi-rater human annotation.
+
+This was one of the most informative results of the project. The model became more sensitive to the correct image under teacher forcing, but this improvement did not translate into a comparable gain in reliable free-running descriptions. Visual conditioning and factual generation are related, not interchangeable.
+
+## 6. What the current model can do
+
+We selected the V3.1 Main-100 checkpoint before the final held-out evaluations. The following results compare it with Qwen3.5-9B on fixed, matched subsets. They are not full official leaderboard results.
+
+| Task | Scope | Bilge VLM (%) | Qwen3.5-9B (%) |
+| --- | ---: | ---: | ---: |
+| VQAv2-TR strict EM | 360 | 69.2 | 84.4 |
+| POPE accuracy | 360 | 76.9 | 87.2 |
+| GQA strict EM | 240 | 37.5 | 65.4 |
+| Natural spatial (both correct) | 112 pairs | 35.7 | 42.0 |
+| COCO dominant-instance recognition | 220 | 59.1 | 41.8 |
+
+The recognition result is encouraging, but specific to this task and strict scoring protocol. It does not establish overall superiority in visual understanding. On the full 2,638-question CV-Bench, Bilge VLM scored 48.86% under source-weighted aggregation. The matched Qwen comparison requires a token-cap correction, so we omit its preliminary value. Expanded evaluations will be reported once their protocols and outputs have been verified.
+
+The main limitations remain compositional reasoning and reliable open-ended descriptions. On a separate 100-image caption audit, 36 captions were judged useful and reliable, while 51 contained a material error. This is not a model I would recommend for applications that depend on accurate visual descriptions.
+
+Bilge 9B VLM is therefore a research preview rather than a general-purpose production VLM. It extends an existing Turkish language model with a visual interface and provides an experimental basis for improving that interface. The most useful direction for further work is to study more expressive visual representations and grounding supervision, measuring not only whether the correct image changes the model's probabilities, but also whether its generated statements become more faithful to that image.
+
+**Built with Bilge.** Language model: TÜBİTAK BİLGEM's [Bilge-9B-base](https://huggingface.co/BILGEM-AI/Bilge-9B-base). [Bilge license](https://www.bilge.gov.tr/license/).
+
+### References
+
+- Liu et al., [Visual Instruction Tuning](https://arxiv.org/abs/2304.08485), 2023.
+- Balestriero and LeCun, [Platonic Reasoning](https://arxiv.org/abs/2611.41696), 2026 (preprint); Oquab et al., [DINOv2](https://arxiv.org/abs/2304.07193), 2023.
+- Tschannen et al., [SigLIP 2](https://arxiv.org/abs/2502.14786), 2025.
+- Gröger et al., [Rethinking Projector Training in Multimodal LLMs](https://arxiv.org/abs/2610.18598), 2026 (preprint).
+- Li et al., [The Unseen Bias](https://arxiv.org/abs/2512.08374), 2025 (preprint).
+- Hu et al., [LoRA](https://arxiv.org/abs/2106.09685), 2021; Dettmers et al., [QLoRA](https://arxiv.org/abs/2305.14314), 2023.

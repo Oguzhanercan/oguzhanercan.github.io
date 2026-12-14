@@ -1,0 +1,106 @@
+{
+  "status": "reported_final_reconciled_against_local_reports",
+  "checkpoint": "M2 16K/32K K=3",
+  "speed_protocol": {
+    "gpu": "A100-80GB",
+    "precision": "BF16",
+    "vllm": "0.35.0",
+    "concurrency": 1,
+    "output_tokens": 192,
+    "temperature": 0,
+    "repetition_penalty": 1,
+    "n": 42,
+    "bootstrap_resamples": 2000
+  },
+  "speed_rows": [
+    {
+      "domain": "Math",
+      "n": 6,
+      "ar_tps": 81.32,
+      "flash16": { "tps": 181.99, "paired_e2e": 2.238, "ci": [2.156, 2.444] },
+      "flash32": { "tps": 178.92, "paired_e2e": 2.2, "ci": [2.12, 2.402] }
+    },
+    {
+      "domain": "Python",
+      "n": 6,
+      "ar_tps": 81.53,
+      "flash16": { "tps": 169.28, "paired_e2e": 2.148, "ci": [1.703, 2.808] },
+      "flash32": { "tps": 167.06, "paired_e2e": 2.12, "ci": [1.675, 2.786] }
+    },
+    {
+      "domain": "SQL",
+      "n": 6,
+      "ar_tps": 81.45,
+      "flash16": { "tps": 166.26, "paired_e2e": 2.041, "ci": [1.941, 2.154] },
+      "flash32": { "tps": 163.05, "paired_e2e": 2.002, "ci": [1.905, 2.108] }
+    },
+    {
+      "domain": "English",
+      "n": 6,
+      "ar_tps": 81.37,
+      "flash16": { "tps": 146.94, "paired_e2e": 1.808, "ci": [1.555, 2.298] },
+      "flash32": { "tps": 144.32, "paired_e2e": 1.775, "ci": [1.527, 2.258] }
+    },
+    {
+      "domain": "Turkish prose",
+      "n": 6,
+      "ar_tps": 81.52,
+      "flash16": { "tps": 112.98, "paired_e2e": 1.386, "ci": [1.26, 1.487] },
+      "flash32": { "tps": 110.99, "paired_e2e": 1.361, "ci": [1.238, 1.461] }
+    },
+    {
+      "domain": "Turkish QA",
+      "n": 6,
+      "ar_tps": 80.62,
+      "flash16": { "tps": 107.21, "paired_e2e": 1.384, "ci": [1.222, 1.746] },
+      "flash32": { "tps": 105.36, "paired_e2e": 1.36, "ci": [1.196, 1.728] }
+    },
+    {
+      "domain": "JSON",
+      "n": 6,
+      "ar_tps": 80.78,
+      "flash16": { "tps": 112.05, "paired_e2e": 1.382, "ci": [1.311, 1.473] },
+      "flash32": { "tps": 110.13, "paired_e2e": 1.359, "ci": [1.288, 1.448] }
+    },
+    {
+      "domain": "Overall",
+      "n": 42,
+      "ar_tps": 81.3,
+      "flash16": { "tps": 139.26, "paired_e2e": 1.729, "ci": [1.592, 1.895] },
+      "flash32": { "tps": 136.87, "paired_e2e": 1.7, "ci": [1.565, 1.861] }
+    }
+  ],
+  "scaling": {
+    "n": 160,
+    "columns": ["unique_pool", "k1_pct", "k2_pct", "k3_pct"],
+    "rows": [
+      [1222193, 41.57, 31.99, 27.77],
+      [2933350, 48.51, 38.83, 33.95],
+      [4651532, 50.01, 40.52, 35.52]
+    ]
+  },
+  "active_generation": {
+    "gpu": "A100-40GB",
+    "total_items": 6607,
+    "columns": ["task", "n", "ar_pct", "flash_pct", "delta_ci_pp"],
+    "rows": [
+      ["GSM8K-TR", 1319, 65.88, 65.35, [-1.9, 0.91]],
+      ["ARC Gen-MC", 1172, 73.46, 73.46, [0, 0]],
+      ["HellaSwag Gen-MC", 1554, 68.6, 68.53, [-0.19, 0]],
+      ["PIQA Gen-MC", 1838, 69.37, 69.42, [-0.11, 0.27]],
+      ["HumanEval", 164, 31.1, 29.88, [-3.66, 1.22]],
+      ["MBPP", 500, 28.8, 30.2, [-0.4, 3.2]],
+      ["Local SQL", 60, 76.67, 81.67, [0, 11.67]]
+    ]
+  },
+  "batch_invariant": {
+    "gpu": "A100-40GB",
+    "exact": 360,
+    "n": 360,
+    "breakdown": "40 sequential + 120 batched + 200 GSM8K-TR",
+    "ar_tps": 26.37,
+    "flash_tps": 43.34,
+    "speedup": 1.644,
+    "batch_size_for_tps": 1
+  }
+}

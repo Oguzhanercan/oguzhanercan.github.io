@@ -1,0 +1,60 @@
+---
+import VisualizationFrame from '@/visualizations/core/VisualizationFrame.astro';
+
+const id = `viz-vlm-portal-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<VisualizationFrame
+  id={id}
+  title="Projector Geometry (PORTAL) and Pre-Norm Residual Scale"
+  badge="Illustrative Geometry"
+  layout="wide"
+  lang="en"
+  accessibleDescription="Two-panel illustrative diagram: Panel A shows PORTAL matching principal components and spread between visual and text distributions without creating semantic correspondence; Panel B shows why an inflated visual-token norm shrinks the relative update magnitude in a pre-norm Transformer block."
+>
+  <div data-portal-norm-lab>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:1rem;">
+      <div data-pnl-portal>
+        <p style="font-family:var(--font-mono); font-size:0.76rem; color:var(--fg-muted);">
+          Panel A: PORTAL aligns principal components and spreads between visual features and text embeddings, while semantic pairing still requires training.
+        </p>
+      </div>
+      <div data-pnl-norm>
+        <p style="font-family:var(--font-mono); font-size:0.76rem; color:var(--fg-muted);">
+          Panel B: In h_(l+1) = h_l + F_l(Norm(h_l)), larger residual norms reduce the relative change produced by a fixed-size update.
+        </p>
+      </div>
+    </div>
+
+    <div
+      data-pnl-readout
+      style="margin-top:0.65rem; font-family:var(--font-mono); font-size:0.74rem; color:var(--fg-muted);"
+    >
+      At 1.0× native norm, a fixed pre-norm block update rotates h_l noticeably; at 3.5× inflated norm, the relative shift collapses.
+    </div>
+
+    <div class="viz-controls" style="margin:0.85rem -1rem -1rem;">
+      <label class="viz-control-group">
+        <span>PORTAL init:</span>
+        <input type="range" min="0" max="100" value="85" class="viz-slider" data-pnl-portal-slider style="width:90px;" />
+        <span data-pnl-portal-val style="min-width:3.5ch;">85%</span>
+      </label>
+
+      <label class="viz-control-group">
+        <span>Visual norm ‖h_v‖ / ‖h_text‖:</span>
+        <input type="range" min="0.5" max="4.5" step="0.1" value="1.0" class="viz-slider" data-pnl-norm-slider style="width:105px;" />
+        <span data-pnl-norm-val style="min-width:3.5ch;">1.0×</span>
+      </label>
+
+      <div class="viz-control-group">
+        <button type="button" class="viz-btn viz-btn--accent" data-pnl-native>Native Scale (1.0×)</button>
+        <button type="button" class="viz-btn" data-pnl-inflated>Inflated Norm (3.5×)</button>
+      </div>
+    </div>
+  </div>
+</VisualizationFrame>
+
+<script>
+  import { initPortalNormLab } from '@/visualizations/vlm/portalNormLabClient';
+  document.querySelectorAll<HTMLElement>('[data-portal-norm-lab]').forEach(initPortalNormLab);
+</script>

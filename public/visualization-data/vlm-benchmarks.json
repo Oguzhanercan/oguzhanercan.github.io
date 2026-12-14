@@ -1,0 +1,67 @@
+{
+  "status": "research_preview_hold_general_quality",
+  "checkpoint": "V3.1 Main-100",
+  "alignment_v1": {
+    "dev_pairs": 200,
+    "fit_pairs": [10, 100, 1000],
+    "r1_pct": [4, 20.5, 42],
+    "r5_pct": [17.5, 56.5, 80.5]
+  },
+  "combined_intervention_dev": {
+    "object": [11, 47, 55],
+    "controlled": [21, 33, 48],
+    "grounding": [0.231, 0.654]
+  },
+  "same_photo_audit": {
+    "n": 40,
+    "grounding": [1.209, 1.851],
+    "main100_grounding_ci": [1.389, 2.344],
+    "useful": [8, 10],
+    "material_error": [25, 25],
+    "utility_p": 0.727,
+    "qwen_matched_useful": 31,
+    "qwen_native_useful": 29,
+    "method": "source-blind model-assisted direct photo inspection"
+  },
+  "caption_audit_100": {
+    "n": 100,
+    "useful": 36,
+    "material_error": 51
+  },
+  "matched_fixed_subsets": {
+    "columns": ["task", "n", "unit", "main100_pct", "qwen_pct"],
+    "rows": [
+      ["VQAv2-TR strict EM", 360, "questions", 69.2, 84.4],
+      ["POPE accuracy", 360, "questions", 76.9, 87.2],
+      ["GQA EM", 240, "questions", 37.5, 65.4],
+      ["Natural spatial both correct", 112, "pairs", 35.7, 42.0],
+      ["COCO dominant-instance recognition", 220, "images", 59.1, 41.8]
+    ]
+  },
+  "full_release": {
+    "CV-Bench": {
+      "n": 2638,
+      "main100_pct": 48.86,
+      "qwen_pct": null,
+      "status": "Qwen cap correction pending"
+    },
+    "POPE": {
+      "n": 9000,
+      "main100_pct": null,
+      "qwen_pct": null,
+      "status": "pending"
+    },
+    "VQAv2-TR prepared": {
+      "n": 2400,
+      "main100_pct": null,
+      "qwen_pct": null,
+      "status": "pending_custom_subset"
+    },
+    "GQA prepared": {
+      "n": 2648,
+      "main100_pct": null,
+      "qwen_pct": null,
+      "status": "pending_custom_subset"
+    }
+  }
+}
