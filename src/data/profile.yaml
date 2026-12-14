@@ -50,11 +50,6 @@ background:
     organization: TÜBİTAK BİLGEM
     location: Türkiye
     note: Diffusion-based conditional generation, vision-language models, and multimodal retrieval.
-  - period: Sep 2023 – Feb 2024
-    role: Computer Vision Engineer (Part-Time)
-    organization: Maynard Vision
-    location: Istanbul
-    note: Object detection, video tracking, image/video manipulation, and deep watermarking.
   - period: Nov 2022 – Jan 2024
     role: Generative AI Researcher
     organization: Syntonym
