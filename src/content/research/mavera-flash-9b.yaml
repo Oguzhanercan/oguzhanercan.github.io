@@ -1,0 +1,30 @@
+title: "Mavera-FLASH-9B"
+shortTitle: "Mavera-FLASH-9B"
+description: "An EAGLE-3-compatible speculative decoding accelerator for Bilge-9B-base, combining feature-based drafting, Soft-MTP training and frequency-ranked vocabulary compression."
+summary: "Mavera-FLASH-9B is an inference acceleration module built for TÜBİTAK BİLGEM's Bilge-9B-base rather than a standalone 9B foundation model. It pairs a frozen Bilge-9B-base target with a 167.79M-parameter EAGLE-3-compatible drafter reading hidden states from layers 12, 24, and 35, trained with an adapted Soft-MTP gradient-recovery objective and exported with frequency-ranked 16K and 32K draft vocabularies for native vLLM serving."
+area: "Efficient Inference · Speculative Decoding"
+status: research-release
+statusLabel: "Research Release"
+date: 2026-12-14
+year: 2026
+featured: true
+draft: true
+order: 1
+showMaveraBanner: true
+ogImage: "/mavera/og-mavera-flash-9b.png"
+ogImageAlt: "Mavera-FLASH-9B — Making Bilge 9B faster with speculative decoding"
+figure: "/mavera/thumb-mavera-flash-9b.svg"
+figureAlt: "Architecture schematic of Mavera-FLASH-9B showing frozen Bilge-9B-base layer taps (12, 24, 35), feature fusion, 167.8M draft block, 16K/32K FR-Spec head, and full-vocabulary verification."
+figureCaption: "Schematic of Mavera-FLASH-9B: frozen Bilge-9B-base intermediate taps feed a single draft block with frequency-ranked 16K/32K vocabulary compression while the full 144K target verifies in parallel."
+articleSlug: "mavera-flash-9b"
+links:
+  huggingface: "https://huggingface.co/oguzhanercan/Mavera-FLASH-9B"
+  github: "https://github.com/Oguzhanercan/Mavera-FLASH-9B"
+highlights:
+  - "167,788,800 trainable drafter parameters attached to an unchanged, frozen Bilge-9B-base target with taps at layers 12, 24, and 35."
+  - "Two exported variants — Mavera-FLASH-9B (16K) and Mavera-FLASH-9B (32K) — with default speculative length K = 3 in native vLLM."
+  - "1.729× ratio of summed end-to-end latencies (81.30 → 139.26 tok/s) on the tested 42-prompt single-request A100 BF16 workload (1.706× excluding 4 overlapping prompts); diminishes to ~1.06× at 4K–8K context and +15.8% at concurrency 16."
+  - "360/360 exact greedy agreement under batch-invariant vLLM mode (1.644× single-request, 0.74× in a 120-prompt batched run); 535/1,319 exact GSM8K-TR text matches in default BF16 mode."
+upstreamModelUrl: "https://huggingface.co/BILGEM-AI/Bilge-9B-base"
+attribution: "Built with Bilge. Target model: TÜBİTAK BİLGEM's Bilge-9B-base. Mavera-FLASH-9B is an independent project and is not endorsed, approved, tested, certified or validated by TÜBİTAK or TÜBİTAK BİLGEM."
+licenseUrl: "https://bilge.gov.tr/license/"

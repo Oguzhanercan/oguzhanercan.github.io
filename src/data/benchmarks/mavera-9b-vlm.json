@@ -1,0 +1,164 @@
+{
+  "model": "Mavera-9B-VLM",
+  "baseline": "Qwen3.5-9B (matched protocol)",
+  "status": "verified_from_raw_artifacts_2026-12-14",
+  "common_protocol": "Matched 256×256 image inputs, 4-bit (NF4) language-model weights, greedy decoding, batch 8, and a 12-token initial answer budget (with predefined 192-token retry policy for cap-truncated CV-Bench rows). Controlled project evaluations — not directly comparable to official leaderboard scores.",
+  "contamination_disclosure": {
+    "pope_overlap_images": 28,
+    "pope_overlap_questions": 504,
+    "vqav2_tr_overlap_images": 139,
+    "vqav2_tr_overlap_questions": 148,
+    "summary": "Training lineage inspection found 28 POPE images (504 questions) and 139 VQAv2-TR images (148 questions) that appeared as training images in the project lineage (never with benchmark questions). Screened rosters exclude these and other historically seen images; upstream pretraining exposure remains unknown."
+  },
+  "categories": {
+    "vqa": {
+      "label": "Visual QA",
+      "description": "Multimodal question answering under matched 256×256 inputs and 4-bit language-model weights.",
+      "rows": [
+        {
+          "benchmark": "CV-Bench (official, source-weighted)",
+          "scope": "2,638 (official full roster)",
+          "sample_count": 2638,
+          "mavera_pct": 48.86,
+          "qwen_pct": 78.67,
+          "qwen_lower_bound": true,
+          "metric": "Official source-weighted accuracy",
+          "caveat": "Qwen3.5-9B initially hit the 12-token cap on 636 rows; those rows were replayed under a fixed 192-token retry policy. 146 residual rows remain invalid, so 78.67% is a lower bound under this protocol."
+        },
+        {
+          "benchmark": "CV-Bench (exposure-screened)",
+          "scope": "2,629 (screened roster)",
+          "sample_count": 2629,
+          "mavera_pct": 48.84,
+          "qwen_pct": 78.73,
+          "qwen_lower_bound": true,
+          "metric": "Official source-weighted accuracy",
+          "caveat": "Excludes 9 rows with possible perceptual matches to earlier training images; Qwen score reflects the same cap-retry policy."
+        },
+        {
+          "benchmark": "VQAv2-TR strict EM (screened)",
+          "scope": "2,196 (custom Turkish translation, screened)",
+          "sample_count": 2196,
+          "mavera_pct": 62.16,
+          "qwen_pct": 80.92,
+          "metric": "Strict normalized exact match",
+          "caveat": "Custom Turkish translation of VQAv2 val2014 (6 categories), screened for training-image overlap (unscreened 2,400: 62.38% vs 80.71%)."
+        },
+        {
+          "benchmark": "VQAv2-TR 10-ref consensus (screened)",
+          "scope": "2,196 (custom Turkish translation, screened)",
+          "sample_count": 2196,
+          "mavera_pct": 66.53,
+          "qwen_pct": 85.94,
+          "metric": "Ten-reference VQA consensus",
+          "caveat": "Screened roster; unscreened 2,400 consensus scores are 66.52% vs 85.76%."
+        },
+        {
+          "benchmark": "GQA (balanced-val subset)",
+          "scope": "1,500 (English stratified subset)",
+          "sample_count": 1500,
+          "mavera_pct": 36.53,
+          "qwen_pct": 65.00,
+          "metric": "Strict normalized exact match (no synonym list)",
+          "caveat": "Stratified subset of GQA 1.2 balanced validation, not official GQA test-dev."
+        }
+      ]
+    },
+    "spatial": {
+      "label": "Spatial Reasoning",
+      "description": "Paired left/right and above/below spatial discrimination alongside 2D/3D spatial CV-Bench evaluation.",
+      "rows": [
+        {
+          "benchmark": "Natural spatial pairs (both correct)",
+          "scope": "388 distinct-image pairs",
+          "sample_count": 388,
+          "mavera_pct": 52.32,
+          "qwen_pct": 57.22,
+          "metric": "Both opposite-answer images in a pair correct",
+          "caveat": "Turkish prompts with inline options. Per-question accuracy is 59.02% for Mavera-9B-VLM vs 77.96% for Qwen3.5-9B."
+        },
+        {
+          "benchmark": "CV-Bench (official, source-weighted)",
+          "scope": "2,638 (ADE20K + COCO + Omni3D)",
+          "sample_count": 2638,
+          "mavera_pct": 48.86,
+          "qwen_pct": 78.67,
+          "qwen_lower_bound": true,
+          "metric": "Official source-weighted accuracy",
+          "caveat": "Combines 2D spatial/count tasks (ADE20K, COCO) and 3D depth/distance tasks (Omni3D). Qwen score is a cap-corrected lower bound."
+        }
+      ]
+    },
+    "hallucination": {
+      "label": "Hallucination (POPE)",
+      "description": "Object presence verification across random, popular, and adversarial COCO val2014 negatives.",
+      "rows": [
+        {
+          "benchmark": "POPE accuracy (screened)",
+          "scope": "8,388 (historical-exposure screened)",
+          "sample_count": 8388,
+          "mavera_pct": 79.26,
+          "qwen_pct": 86.50,
+          "metric": "Official POPE yes/no accuracy",
+          "caveat": "Excludes 28 overlapping training images (504 questions) and other historically seen images. Unscreened 9,000 accuracy: 79.57% vs 86.62%."
+        },
+        {
+          "benchmark": "POPE F1 (screened)",
+          "scope": "8,388 (historical-exposure screened)",
+          "sample_count": 8388,
+          "mavera_pct": 75.44,
+          "qwen_pct": 85.21,
+          "metric": "Official POPE F1 score",
+          "caveat": "Mavera-9B-VLM shows high precision (92.43%) with lower recall (63.73%, yes-ratio 34.48%) vs Qwen3.5-9B (precision 94.27%, recall 77.73%, yes-ratio 41.23%)."
+        }
+      ]
+    },
+    "captions": {
+      "label": "Caption Reliability",
+      "description": "Free-running Turkish single-sentence caption audits (64-token budget). Source-blind, model-assisted photo inspection — not independently human-verified.",
+      "sealed_40": {
+        "scope": "40 sealed Crossmodal-3600 photographs",
+        "mavera_useful": 10,
+        "mavera_useful_pct": 25.0,
+        "mavera_material_errors": 25,
+        "qwen_useful": 31,
+        "qwen_useful_pct": 77.5,
+        "qwen_material_errors": 8,
+        "caveat": "Source-blind, model-assisted photo inspection; no independent multi-rater human verification or inter-annotator agreement."
+      },
+      "audit_100": {
+        "scope": "100-image Mavera-only caption audit",
+        "mavera_useful": 36,
+        "mavera_useful_pct": 36.0,
+        "mavera_material_errors": 51,
+        "caveat": "Same model-assisted inspection procedure; confirms that free-running open-ended descriptions remain unreliable for production use."
+      }
+    },
+    "recognition_diagnostic": {
+      "label": "Recognition Diagnostic (Caveated)",
+      "warning": "Methodological caveat: This fixture favors the Turkish COCO category vocabulary used during Mavera-9B-VLM training, and its strict exact-match scorer accepts no synonyms. Do not interpret this diagnostic as evidence of general visual recognition superiority.",
+      "rows": [
+        {
+          "benchmark": "COCO dominant-object recognition (strict EM)",
+          "scope": "1,000 (stratified subset of COCO val2017)",
+          "sample_count": 1000,
+          "mavera_pct": 65.20,
+          "qwen_pct": 49.30,
+          "metric": "Strict normalized exact match against single Turkish category label (no synonyms)",
+          "caveat": "Valid Qwen synonyms and hypernyms (e.g., 'trafik ışığı' instead of 'trafik lambası', or 'yiyecek') are scored as incorrect."
+        }
+      ]
+    }
+  },
+  "detailed_table": [
+    { "benchmark": "CV-Bench official, source-weighted", "scope": "2,638", "mavera": "48.86", "qwen": "78.67*", "note": "Qwen cap-corrected lower bound (636 replayed, 146 residual invalid)." },
+    { "benchmark": "CV-Bench screened", "scope": "2,629", "mavera": "48.84", "qwen": "78.73*", "note": "Excludes 9 rows with possible perceptual training matches." },
+    { "benchmark": "POPE accuracy, screened", "scope": "8,388", "mavera": "79.26", "qwen": "86.50", "note": "Screened for 28 overlapping images (504 q) + historical exposure. Unscreened 9,000: 79.57 vs 86.62." },
+    { "benchmark": "POPE F1, screened", "scope": "8,388", "mavera": "75.44", "qwen": "85.21", "note": "Precision 92.43% / Recall 63.73% (Mavera) vs 94.27% / 77.73% (Qwen)." },
+    { "benchmark": "VQAv2-TR strict EM, screened", "scope": "2,196", "mavera": "62.16", "qwen": "80.92", "note": "Custom Turkish translation; screened for 139 overlapping images (148 q). Unscreened 2,400: 62.38 vs 80.71." },
+    { "benchmark": "VQAv2-TR consensus, screened", "scope": "2,196", "mavera": "66.53", "qwen": "85.94", "note": "Ten-reference VQA consensus on the screened 2,196-question roster." },
+    { "benchmark": "GQA balanced-val subset", "scope": "1,500", "mavera": "36.53", "qwen": "65.00", "note": "Stratified English subset; strict normalized exact match without synonyms." },
+    { "benchmark": "Natural spatial, both correct", "scope": "388 pairs", "mavera": "52.32", "qwen": "57.22", "note": "Opposite left/right or above/below pairs; per-question accuracy 59.02% vs 77.96%." },
+    { "benchmark": "Dominant-object recognition (diagnostic)**", "scope": "1,000", "mavera": "65.20", "qwen": "49.30", "note": "Favors Mavera's Turkish COCO training vocabulary; strict EM rejects synonyms — not a general recognition benchmark." }
+  ]
+}

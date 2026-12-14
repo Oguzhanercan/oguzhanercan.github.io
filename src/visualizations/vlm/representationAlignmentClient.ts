@@ -1,17 +1,7 @@
-import { loadVisualizationData } from '@/visualizations/core/dataLoader';
 import { observeLazyMount, prefersReducedMotion } from '@/visualizations/core/runtime';
 import { createThreeScene, type ThreeSceneHandle } from '@/visualizations/three/sceneManager';
 
-interface AlignmentV1Data {
-  alignment_v1: {
-    dev_pairs: number;
-    fit_pairs: number[];
-    r1_pct: number[];
-    r5_pct: number[];
-  };
-}
-
-// Toy illustrative centered 3D point cloud B (target language latent anchors)
+// Purely synthetic illustrative 3D point cloud B (language space envelope)
 const TARGET_PTS: Array<[number, number, number]> = [
   [-1.25, 0.85, -0.55],
   [-0.95, 0.62, -0.78],
@@ -31,30 +21,26 @@ const TARGET_PTS: Array<[number, number, number]> = [
   [-0.32, -0.88, 0.62],
 ];
 
-// Rigid orthogonal rotation + slight residual noise produces initial unaligned vision set A
 function rotatePoint(p: [number, number, number], yaw: number, pitch: number, roll: number): [number, number, number] {
   let [x, y, z] = p;
-  // Yaw (Y)
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   [x, z] = [x * cy + z * sy, -x * sy + z * cy];
-  // Pitch (X)
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   [y, z] = [y * cp - z * sp, y * sp + z * cp];
-  // Roll (Z)
   const cr = Math.cos(roll), sr = Math.sin(roll);
   [x, y] = [x * cr - y * sr, x * sr + y * cr];
   return [x, y, z];
 }
 
-const NOISE_OFFSETS: Array<[number, number, number]> = TARGET_PTS.map((_, i) => [
-  Math.sin(i * 2.1) * 0.08,
-  Math.cos(i * 1.7) * 0.08,
-  Math.sin(i * 3.3) * 0.08,
+const RESIDUAL_NOISE: Array<[number, number, number]> = TARGET_PTS.map((_, i) => [
+  Math.sin(i * 2.1) * 0.09,
+  Math.cos(i * 1.7) * 0.09,
+  Math.sin(i * 3.3) * 0.09,
 ]);
 
 function renderWebGLFallback(container: HTMLElement, reason: string) {
   const lines = TARGET_PTS.map((b) => {
-    const a = rotatePoint(b, 1.25, 0.72, -0.55);
+    const a = rotatePoint([b[0] * 0.62, b[1] * 1.25, b[2] * 0.7], 1.25, 0.72, -0.55);
     const bx = 260 + b[0] * 75;
     const by = 140 - b[1] * 75;
     const ax = 260 + a[0] * 75;
@@ -68,49 +54,12 @@ function renderWebGLFallback(container: HTMLElement, reason: string) {
 
   container.innerHTML = `
     <div class="viz-fallback" style="height:100%; display:flex; flex-direction:column; justify-content:center;">
-      <svg viewBox="0 0 520 270" role="img" aria-label="Static 2D fallback of orthogonal Procrustes alignment" style="width:100%; height:auto; background:#F8F7F3; border:1px solid #D2CEC4;">
-        <text x="14" y="22" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#1D4E68">● Source cluster A (rotated)</text>
-        <text x="215" y="22" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#8B1E24">● Target cluster B (anchored)</text>
+      <svg viewBox="0 0 520 270" role="img" aria-label="Static 2D fallback of synthetic representation spaces" style="width:100%; height:auto; background:#F8F7F3; border:1px solid #D2CEC4;">
+        <text x="14" y="22" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#1D4E68">● Synthetic visual cloud A</text>
+        <text x="225" y="22" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#8B1E24">● Synthetic language cloud B</text>
         ${lines}
       </svg>
       <p style="margin:0.5rem 0 0; font-family:var(--font-mono); font-size:0.74rem;">${reason}</p>
-    </div>
-  `;
-}
-
-function renderRetrievalPanel(host: HTMLElement, data: AlignmentV1Data['alignment_v1']) {
-  const rows = data.fit_pairs
-    .map((pairs, i) => {
-      const r1 = data.r1_pct[i];
-      const r5 = data.r5_pct[i];
-      return `
-        <div style="margin-bottom:0.85rem;">
-          <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.75rem; margin-bottom:0.25rem;">
-            <strong>${pairs.toLocaleString()} fit pairs</strong>
-            <span style="color:var(--fg-muted);">R@1: <strong style="color:#8B1E24;">${r1}%</strong> · R@5: <strong style="color:#1D4E68;">${r5}%</strong></span>
-          </div>
-          <div style="background:#E8E5DD; height:8px; width:100%; margin-bottom:4px;">
-            <div style="background:#8B1E24; height:100%; width:${r1}%;"></div>
-          </div>
-          <div style="background:#E8E5DD; height:6px; width:100%;">
-            <div style="background:#1D4E68; height:100%; width:${r5}%;"></div>
-          </div>
-        </div>
-      `;
-    })
-    .join('');
-
-  host.innerHTML = `
-    <div style="font-family:var(--font-mono); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent); margin-bottom:0.45rem;">
-      Reported Early Prototype (n=${data.dev_pairs} dev pairs)
-    </div>
-    <p style="font-size:0.82rem; color:var(--fg-muted); margin:0 0 0.85rem; line-height:1.48;">
-      Analytic orthogonal alignment from frozen DINOv2 to text-derived latent space (measured retrieval):
-    </p>
-    ${rows}
-    <div style="display:flex; gap:0.9rem; font-family:var(--font-mono); font-size:0.7rem; color:var(--fg-subtle); border-top:1px solid var(--border-subtle); padding-top:0.55rem;">
-      <span><span style="display:inline-block;width:8px;height:8px;background:#8B1E24;margin-right:4px;"></span>Recall@1</span>
-      <span><span style="display:inline-block;width:8px;height:8px;background:#1D4E68;margin-right:4px;"></span>Recall@5</span>
     </div>
   `;
 }
@@ -120,53 +69,43 @@ export function initRepresentationAlignment(root: HTMLElement) {
   root.dataset.initialized = 'true';
 
   const stageHost = root.querySelector<HTMLElement>('[data-ra-three]');
-  const retrievalHost = root.querySelector<HTMLElement>('[data-ra-retrieval]');
   const slider = root.querySelector<HTMLInputElement>('[data-ra-slider]');
   const sliderVal = root.querySelector<HTMLElement>('[data-ra-val]');
   const readout = root.querySelector<HTMLElement>('[data-ra-readout]');
+  const pointCard = root.querySelector<HTMLElement>('[data-ra-point-card]');
   const playBtn = root.querySelector<HTMLButtonElement>('[data-ra-play]');
   const resetBtn = root.querySelector<HTMLButtonElement>('[data-ra-reset]');
+  const modeBtns = root.querySelectorAll<HTMLButtonElement>('[data-ra-mode]');
   const camBtns = root.querySelectorAll<HTMLButtonElement>('[data-ra-cam]');
-  const dataUrl = root.dataset.dataUrl || '/visualization-data/vlm-benchmarks.json';
 
   if (!stageHost) return;
 
   let sceneHandle: ThreeSceneHandle | null = null;
   let playing = !prefersReducedMotion();
-  let t = 0.25;
+  let t = 0.35;
   let dir = 1;
+  let mode: 'envelope' | 'paired' = 'envelope';
   let applyTransformFn: ((alpha: number) => void) | null = null;
   let setCameraFn: ((preset: string) => void) | null = null;
 
   observeLazyMount(root, {
     async onMount() {
-      // Load reported early-prototype retrieval metrics separately from toy 3D geometry
-      if (retrievalHost) {
-        try {
-          const json = await loadVisualizationData<AlignmentV1Data>(dataUrl);
-          if (json?.alignment_v1) renderRetrievalPanel(retrievalHost, json.alignment_v1);
-        } catch {
-          retrievalHost.innerHTML =
-            '<p style="font-family:var(--font-mono);font-size:0.75rem;">Reported prototype retrieval: 10 pairs → 4% R@1; 100 → 20.5%; 1,000 → 42%.</p>';
-        }
-      }
-
       sceneHandle = await createThreeScene({
         container: stageHost,
         background: 0xf8f7f3,
-        cameraPosition: [3.9, 2.7, 4.4],
+        cameraPosition: [3.9, 2.6, 4.5],
         onFallback() {
           renderWebGLFallback(
             stageHost,
-            'WebGL is unavailable in this browser environment; showing static 2D Procrustes fallback.'
+            'WebGL is unavailable in this browser environment; showing the static 2D representation-space fallback.'
           );
         },
         onInit({ THREE, scene, camera, controls }) {
           const grid = new THREE.GridHelper(5, 10, 0xc7c2b7, 0xe2ded4);
-          grid.position.y = -1.35;
+          grid.position.y = -1.4;
           scene.add(grid);
 
-          scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+          scene.add(new THREE.AmbientLight(0xffffff, 0.86));
           const light = new THREE.DirectionalLight(0xffffff, 0.72);
           light.position.set(4, 7, 5);
           scene.add(light);
@@ -191,10 +130,9 @@ export function initRepresentationAlignment(root: HTMLElement) {
           const linePos = new Float32Array(n * 2 * 3);
           const lineGeo = new THREE.BufferGeometry();
           lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
-          const lineMat = new THREE.LineBasicMaterial({ color: 0x6e6b64, transparent: true, opacity: 0.5 });
+          const lineMat = new THREE.LineBasicMaterial({ color: 0x6e6b64, transparent: true, opacity: 0.48 });
           scene.add(new THREE.LineSegments(lineGeo, lineMat));
 
-          // Reference distance between pair (0, 3) remains constant under orthogonal rotation!
           const applyTransform = (alpha: number) => {
             const ease = alpha * alpha * (3 - 2 * alpha);
             const rem = 1 - ease;
@@ -202,43 +140,58 @@ export function initRepresentationAlignment(root: HTMLElement) {
             const pitch = 0.72 * rem;
             const roll = -0.55 * rem;
 
+            // In "envelope" mode, points match the target envelope/covariance but stay semantically permuted!
+            const sxScale = 0.58 + 0.42 * ease;
+            const syScale = 1.28 - 0.28 * ease;
+            const szScale = 0.68 + 0.32 * ease;
+
             let sqSum = 0;
+            let radSrc = 0;
+            let radTgt = 0;
             const attr = lineGeo.getAttribute('position') as import('three').BufferAttribute;
-            const pts: Array<[number, number, number]> = [];
 
             for (let i = 0; i < n; i++) {
               const b = TARGET_PTS[i];
-              const noisy: [number, number, number] = [
-                b[0] + NOISE_OFFSETS[i][0],
-                b[1] + NOISE_OFFSETS[i][1],
-                b[2] + NOISE_OFFSETS[i][2],
+              // Envelope-only mode maps point i to a semantically swapped target slot (n - 1 - i) inside the same distribution
+              const anchor = mode === 'paired' ? b : TARGET_PTS[(i + 7) % n];
+              const base: [number, number, number] = [
+                (anchor[0] + RESIDUAL_NOISE[i][0]) * sxScale,
+                (anchor[1] + RESIDUAL_NOISE[i][1]) * syScale,
+                (anchor[2] + RESIDUAL_NOISE[i][2]) * szScale,
               ];
-              const p = rotatePoint(noisy, yaw, pitch, roll);
-              pts.push(p);
+              const p = rotatePoint(base, yaw, pitch, roll);
+
               dummy.position.set(...p);
               dummy.updateMatrix();
               srcMesh.setMatrixAt(i, dummy.matrix);
 
               attr.setXYZ(i * 2, p[0], p[1], p[2]);
               attr.setXYZ(i * 2 + 1, b[0], b[1], b[2]);
-              sqSum += Math.pow(p[0] - b[0], 2) + Math.pow(p[1] - b[1], 2) + Math.pow(p[2] - b[2], 2);
+              sqSum += (p[0] - b[0]) ** 2 + (p[1] - b[1]) ** 2 + (p[2] - b[2]) ** 2;
+              radSrc += Math.hypot(p[0], p[1], p[2]);
+              radTgt += Math.hypot(b[0], b[1], b[2]);
             }
             srcMesh.instanceMatrix.needsUpdate = true;
             attr.needsUpdate = true;
 
             const frob = Math.sqrt(sqSum);
-            const d03 = Math.hypot(
-              pts[0][0] - pts[3][0],
-              pts[0][1] - pts[3][1],
-              pts[0][2] - pts[3][2]
-            );
+            const meanRatio = radSrc / Math.max(radTgt, 1e-6);
 
             if (sliderVal) sliderVal.textContent = `${Math.round(alpha * 100)}%`;
             if (slider && document.activeElement !== slider) {
               slider.value = String(Math.round(alpha * 100));
             }
             if (readout) {
-              readout.textContent = `Toy Procrustes rotation: ‖AR − B‖_F = ${frob.toFixed(2)}  |  Intra-set distance d(a₁, a₄) = ${d03.toFixed(2)} (preserved invariant)`;
+              readout.textContent =
+                mode === 'envelope'
+                  ? `Envelope-only projection (${Math.round(alpha * 100)}%): mean radius ratio = ${meanRatio.toFixed(2)}×, yet semantic pair discrepancy ‖A_proj − B‖_F = ${frob.toFixed(2)} stays high.`
+                  : `Paired semantic alignment (${Math.round(alpha * 100)}%): mean radius ratio = ${meanRatio.toFixed(2)}× and paired discrepancy ‖A_proj − B‖_F drops to ${frob.toFixed(2)}.`;
+            }
+            if (pointCard) {
+              pointCard.innerHTML =
+                mode === 'envelope'
+                  ? `<strong>Mode: Envelope Match Only</strong><br/>Spread &amp; axes converge (radius ratio ${meanRatio.toFixed(2)}×), but connecting lines stay long — illustrating why geometric matching alone is not semantic alignment.`
+                  : `<strong>Mode: Paired Semantic Target</strong><br/>With multimodal supervision pairing concepts across spaces, connecting lines collapse (‖A_proj − B‖_F = ${frob.toFixed(2)}).`;
             }
           };
 
@@ -246,8 +199,8 @@ export function initRepresentationAlignment(root: HTMLElement) {
           applyTransform(t);
 
           setCameraFn = (preset: string) => {
-            if (preset === 'iso') camera.position.set(3.9, 2.7, 4.4);
-            else if (preset === 'front') camera.position.set(0, 0.4, 5.4);
+            if (preset === 'iso') camera.position.set(3.9, 2.6, 4.5);
+            else if (preset === 'front') camera.position.set(0, 0.35, 5.4);
             else if (preset === 'top') camera.position.set(0.01, 5.6, 0.01);
             controls.target.set(0, 0, 0);
             controls.update();
@@ -257,11 +210,16 @@ export function initRepresentationAlignment(root: HTMLElement) {
           return {
             onFrame(dt) {
               if (dt > 0) {
-                t += dt * 0.25 * dir;
-                if (t >= 1) { t = 1; dir = -1; }
-                else if (t <= 0) { t = 0; dir = 1; }
+                t += dt * 0.22 * dir;
+                if (t >= 1) {
+                  t = 1;
+                  dir = -1;
+                } else if (t <= 0) {
+                  t = 0;
+                  dir = 1;
+                }
                 applyTransform(t);
-                scene.rotation.y += dt * 0.09;
+                scene.rotation.y += dt * 0.08;
               }
             },
           };
@@ -283,16 +241,29 @@ export function initRepresentationAlignment(root: HTMLElement) {
     },
   });
 
-  slider?.addEventListener('input', () => {
+  const stopPlay = () => {
     playing = false;
     sceneHandle?.setPlaying(false);
     if (playBtn) {
       playBtn.textContent = 'Play';
       playBtn.setAttribute('aria-pressed', 'false');
     }
+  };
+
+  slider?.addEventListener('input', () => {
+    stopPlay();
     t = Number(slider.value) / 100;
     applyTransformFn?.(t);
     sceneHandle?.renderOnce();
+  });
+
+  modeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mode = (btn.dataset.raMode as 'envelope' | 'paired') || 'envelope';
+      modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.raMode === mode)));
+      applyTransformFn?.(t);
+      sceneHandle?.renderOnce();
+    });
   });
 
   playBtn?.addEventListener('click', () => {
@@ -303,9 +274,12 @@ export function initRepresentationAlignment(root: HTMLElement) {
   });
 
   resetBtn?.addEventListener('click', () => {
-    t = 0;
+    stopPlay();
+    mode = 'envelope';
+    modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.raMode === mode)));
+    t = 0.35;
     dir = 1;
-    applyTransformFn?.(0);
+    applyTransformFn?.(t);
     setCameraFn?.('iso');
     sceneHandle?.renderOnce();
   });

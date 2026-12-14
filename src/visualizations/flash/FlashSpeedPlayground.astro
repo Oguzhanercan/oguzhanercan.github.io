@@ -6,50 +6,56 @@ const id = `viz-flash-speed-${Math.random().toString(36).slice(2, 8)}`;
 
 <VisualizationFrame
   id={id}
-  title="Acceptance vs. Latency Trade-Off Cost Model"
-  badge="Illustrative Cost Model"
+  title="Speculative Decoding Performance Trade-Off Model"
+  badge="Analytical Simulation"
   layout="wide"
   lang="en"
-  accessibleDescription="Interactive cost model comparing expected emitted tokens 1 + E[A] against approximate net decode speedup S(K) across proposal depths K=1 to K=6, showing why higher acceptance at K=4 does not always yield lower wall-clock latency than K=3."
+  caption="Simplified analytical model, not a measured GPU performance predictor. Assumes i.i.d. geometric token acceptance probability p, normalized target step C_AR = 1, linear verification slope c_v, fixed scheduling overhead c_s, and no end-of-sequence truncation. Compare with actual measured vLLM latencies in the benchmark explorer below."
+  accessibleDescription="Interactive analytical simulation comparing expected committed tokens 1 + E[A] against modeled decode speedup S(K) across draft lengths K=1 to K=6 as acceptance probability, drafting cost, verification cost slope, and scheduling overhead vary."
 >
   <div data-flash-speed>
+    <div
+      style="padding:0.5rem 0.85rem; background:var(--bg-elevated); border:1px solid var(--border); border-bottom:none; font-family:var(--font-mono); font-size:0.72rem; color:var(--fg-muted);"
+    >
+      Assumptions: E[A] = p(1 − p^K)/(1 − p) · S(K) = (1 + E[A]) / (K·c_d + (1 + K·c_v) + c_s) · C_AR = 1 (conceptual model, distinct from measured A100 latency)
+    </div>
     <div
       data-fsp-readout
       style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.5rem 1rem; padding:0.6rem 0.85rem; background:var(--bg); border:1px solid var(--border); font-family:var(--font-mono); font-size:0.77rem; margin-bottom:0.85rem;"
     >
-      Selected K=3: 1+E[A] = 2.24 tok/round, illustrative S = 1.58× (K*=3 beats K=4 as draft/verify cost rises).
+      Selected K=3: 1+E[A] = 2.24 tok/round, modeled S = 1.58× (optimal depth K*=3 under default costs).
     </div>
 
     <div data-fsp-chart style="background:#F8F7F3; border:1px solid var(--border); padding:0.5rem;"></div>
 
     <div class="viz-controls" style="margin:0.85rem -1rem -1rem;">
       <label class="viz-control-group">
-        <span>Depth K:</span>
-        <input type="range" min="1" max="6" step="1" value="3" class="viz-slider" data-fsp-k style="width:76px;" />
+        <span>Draft K:</span>
+        <input type="range" min="1" max="6" step="1" value="3" class="viz-slider" data-fsp-k style="width:74px;" />
         <span data-fsp-k-val>3</span>
       </label>
       <label class="viz-control-group">
-        <span>Agreement p:</span>
-        <input type="range" min="0.20" max="0.95" step="0.01" value="0.62" class="viz-slider" data-fsp-p style="width:92px;" />
+        <span>Accept p:</span>
+        <input type="range" min="0.20" max="0.95" step="0.01" value="0.62" class="viz-slider" data-fsp-p style="width:90px;" />
         <span data-fsp-p-val>0.62</span>
       </label>
       <label class="viz-control-group">
         <span>Draft c_d:</span>
-        <input type="range" min="0.02" max="0.25" step="0.01" value="0.08" class="viz-slider" data-fsp-cd style="width:82px;" />
+        <input type="range" min="0.02" max="0.25" step="0.01" value="0.08" class="viz-slider" data-fsp-cd style="width:80px;" />
         <span data-fsp-cd-val>0.08</span>
       </label>
       <label class="viz-control-group">
-        <span>Verify slope:</span>
-        <input type="range" min="0.00" max="0.12" step="0.01" value="0.04" class="viz-slider" data-fsp-cv style="width:78px;" />
+        <span>Verify c_v:</span>
+        <input type="range" min="0.00" max="0.12" step="0.01" value="0.04" class="viz-slider" data-fsp-cv style="width:76px;" />
         <span data-fsp-cv-val>0.04</span>
       </label>
       <label class="viz-control-group">
         <span>Sched c_s:</span>
-        <input type="range" min="0.00" max="0.20" step="0.01" value="0.06" class="viz-slider" data-fsp-cs style="width:74px;" />
+        <input type="range" min="0.00" max="0.20" step="0.01" value="0.06" class="viz-slider" data-fsp-cs style="width:72px;" />
         <span data-fsp-cs-val>0.06</span>
       </label>
       <div class="viz-control-group">
-        <button type="button" class="viz-btn viz-btn--accent" data-fsp-preset>K=3 Peak Preset</button>
+        <button type="button" class="viz-btn viz-btn--accent" data-fsp-preset>K=3 Peak</button>
         <button type="button" class="viz-btn" data-fsp-reset>Reset</button>
       </div>
     </div>

@@ -16,7 +16,7 @@ draft: false
 order: 20
 links:
   code: "https://github.com/Oguzhanercan/Generative-Vision-Modeling"
-  demo: "/talks/diffusion-and-flow-models/"
+  demo: "/presentations/diffusion-and-flow-models/"
 highlights:
   - "Self-contained PyTorch tutorials on generative vision architectures."
   - "Companion 72-slide technical survey on diffusion and flow models."

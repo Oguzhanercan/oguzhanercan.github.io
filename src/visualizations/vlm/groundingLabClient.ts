@@ -1,37 +1,52 @@
-import { loadVisualizationData } from '@/visualizations/core/dataLoader';
 import { observeLazyMount } from '@/visualizations/core/runtime';
 
-interface VlmBenchmarksData {
-  status: string;
-  checkpoint: string;
-  same_photo_audit: {
-    n: number;
-    grounding: [number, number];
-    main100_grounding_ci: [number, number];
-    useful: [number, number];
-    material_error: [number, number];
-    utility_p: number;
-    qwen_matched_useful: number;
-    qwen_native_useful?: number;
-    method: string;
+interface BenchRow {
+  benchmark: string;
+  scope: string;
+  sample_count: number;
+  mavera_pct: number;
+  qwen_pct: number;
+  qwen_lower_bound?: boolean;
+  metric: string;
+  caveat: string;
+}
+
+interface VlmBenchmarksPayload {
+  common_protocol: string;
+  contamination_disclosure: {
+    summary: string;
   };
-  caption_audit_100?: {
-    n: number;
-    useful: number;
-    material_error: number;
+  categories: {
+    vqa: { label: string; description: string; rows: BenchRow[] };
+    spatial: { label: string; description: string; rows: BenchRow[] };
+    hallucination: { label: string; description: string; rows: BenchRow[] };
+    captions: {
+      label: string;
+      description: string;
+      sealed_40: {
+        scope: string;
+        mavera_useful: number;
+        mavera_useful_pct: number;
+        mavera_material_errors: number;
+        qwen_useful: number;
+        qwen_useful_pct: number;
+        qwen_material_errors: number;
+        caveat: string;
+      };
+      audit_100: {
+        scope: string;
+        mavera_useful: number;
+        mavera_useful_pct: number;
+        mavera_material_errors: number;
+        caveat: string;
+      };
+    };
+    recognition_diagnostic: {
+      label: string;
+      warning: string;
+      rows: BenchRow[];
+    };
   };
-  matched_fixed_subsets: {
-    rows: Array<[string, number, string, number, number]>;
-  };
-  full_release: Record<
-    string,
-    {
-      n: number;
-      main100_pct: number | null;
-      qwen_pct?: number | null;
-      status: string;
-    }
-  >;
 }
 
 export function initGroundingLab(root: HTMLElement) {
@@ -40,162 +55,138 @@ export function initGroundingLab(root: HTMLElement) {
 
   const panelHost = root.querySelector<HTMLElement>('[data-gl-panel]');
   const tabBtns = root.querySelectorAll<HTMLButtonElement>('[data-gl-tab]');
-  const dataUrl = root.dataset.dataUrl || '/visualization-data/vlm-benchmarks.json';
+  const jsonEl = root.querySelector<HTMLScriptElement>('[data-gl-json]');
 
-  let data: VlmBenchmarksData | null = null;
-  let activeTab = 'audit';
+  let data: VlmBenchmarksPayload | null = null;
+  if (jsonEl?.textContent) {
+    try {
+      data = JSON.parse(jsonEl.textContent) as VlmBenchmarksPayload;
+    } catch {
+      data = null;
+    }
+  }
 
-  const renderAudit = (d: VlmBenchmarksData) => {
-    const a = d.same_photo_audit;
-    const gV3 = a.grounding[0];
-    const gV31 = a.grounding[1];
-    const [ciLo, ciHi] = a.main100_grounding_ci;
+  let activeTab = 'vqa';
 
-    return `
-      <div style="font-family:var(--font-mono); font-size:0.74rem; color:var(--fg-muted); margin-bottom:0.85rem;">
-        Same ${a.n} held-out XM3600 photographs · ${a.method} · paired utility exact p = ${a.utility_p} (not significant)
-      </div>
-
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem;">
-        <!-- Panel 1: Teacher-forced grounding gap -->
-        <div style="border:1px solid var(--border); background:var(--bg); padding:0.9rem 1rem;">
-          <div style="font-family:var(--font-mono); font-size:0.71rem; text-transform:uppercase; letter-spacing:0.06em; color:#1D4E68; margin-bottom:0.55rem;">
-            1. Teacher-Forced Grounding Gap G (nats/token)
-          </div>
-          <svg viewBox="0 0 320 132" role="img" aria-label="Teacher-forced grounding gap rose from 1.209 to 1.851 nats per token" style="width:100%; height:auto; display:block;">
-            <text x="0" y="28" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#4E4C46">V3 Main-75</text>
-            <rect x="92" y="16" width="${((gV3 / 2.6) * 168).toFixed(1)}" height="16" fill="#6E6B64"/>
-            <text x="${(98 + (gV3 / 2.6) * 168).toFixed(1)}" y="28" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#161614">+${gV3.toFixed(3)}</text>
-
-            <text x="0" y="70" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#161614">V3.1 Main-100</text>
-            <rect x="92" y="58" width="${((gV31 / 2.6) * 168).toFixed(1)}" height="16" fill="#1D4E68"/>
-            <line x1="${(92 + (ciLo / 2.6) * 168).toFixed(1)}" x2="${(92 + (ciHi / 2.6) * 168).toFixed(1)}" y1="66" y2="66" stroke="#161614" stroke-width="1.8"/>
-            <text x="${(98 + (ciHi / 2.6) * 168).toFixed(1)}" y="70" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#1D4E68">+${gV31.toFixed(3)}</text>
-            <text x="92" y="92" font-family="IBM Plex Mono, monospace" font-size="9.2" fill="#6E6B64">95% cluster CI: [${ciLo.toFixed(3)}, ${ciHi.toFixed(3)}]</text>
-
-            <text x="0" y="120" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#1D4E68">↑ +0.642 nats/token stronger visual conditioning</text>
-          </svg>
-        </div>
-
-        <!-- Panel 2: Free-running caption outcomes -->
-        <div style="border:1px solid var(--border); border-left:3px solid var(--accent); background:var(--bg); padding:0.9rem 1rem;">
-          <div style="font-family:var(--font-mono); font-size:0.71rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--accent); margin-bottom:0.55rem;">
-            2. Free-Running Caption Audit (n=${a.n} photos)
-          </div>
-          <svg viewBox="0 0 320 132" role="img" aria-label="Free-running useful captions moved from 8 to 10 out of 40 while material errors stayed at 25 out of 40" style="width:100%; height:auto; display:block;">
-            <text x="0" y="22" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4E4C46">V3 Useful</text>
-            <rect x="108" y="11" width="${((a.useful[0] / a.n) * 155).toFixed(1)}" height="14" fill="#2D5E4A" fill-opacity="0.65"/>
-            <text x="${(114 + (a.useful[0] / a.n) * 155).toFixed(1)}" y="22" font-family="IBM Plex Mono, monospace" font-size="10" fill="#161614">${a.useful[0]}/${a.n}</text>
-
-            <text x="0" y="46" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#161614">V3.1 Useful</text>
-            <rect x="108" y="35" width="${((a.useful[1] / a.n) * 155).toFixed(1)}" height="14" fill="#2D5E4A"/>
-            <text x="${(114 + (a.useful[1] / a.n) * 155).toFixed(1)}" y="46" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#2D5E4A">${a.useful[1]}/${a.n} (p=${a.utility_p})</text>
-
-            <text x="0" y="72" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4E4C46">Qwen Matched</text>
-            <rect x="108" y="61" width="${((a.qwen_matched_useful / a.n) * 155).toFixed(1)}" height="14" fill="#6E6B64"/>
-            <text x="${(114 + (a.qwen_matched_useful / a.n) * 155).toFixed(1)}" y="72" font-family="IBM Plex Mono, monospace" font-size="10" fill="#161614">${a.qwen_matched_useful}/${a.n}</text>
-
-            <text x="0" y="98" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#8B1E24">Material Errors</text>
-            <rect x="108" y="87" width="${((a.material_error[1] / a.n) * 155).toFixed(1)}" height="14" fill="#8B1E24"/>
-            <text x="${(114 + (a.material_error[1] / a.n) * 155).toFixed(1)}" y="98" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#8B1E24">${a.material_error[0]}→${a.material_error[1]}/${a.n} (flat)</text>
-
-            <text x="0" y="122" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#8B1E24">Grounding ↑ did not eliminate factual errors.</text>
-          </svg>
-        </div>
-      </div>
-    `;
-  };
-
-  const renderSubsets = (d: VlmBenchmarksData) => {
-    const W = 740;
-    const rowH = 44;
+  const renderPairedBars = (rows: BenchRow[], headerNote: string) => {
+    const W = 760;
+    const rowH = 50;
     const top = 30;
-    const H = top + d.matched_fixed_subsets.rows.length * rowH + 22;
-    const labelX = 232;
-    const chartW = 390;
+    const H = top + rows.length * rowH + 24;
+    const labelX = 278;
+    const chartW = 372;
     const sx = (pct: number) => labelX + (pct / 100) * chartW;
 
-    const bars = d.matched_fixed_subsets.rows
-      .map(([task, n, unit, mainPct, qwenPct], idx) => {
+    const bars = rows
+      .map((r, idx) => {
         const y = top + idx * rowH;
-        const w1 = (mainPct / 100) * chartW;
-        const w2 = (qwenPct / 100) * chartW;
+        const wM = (r.mavera_pct / 100) * chartW;
+        const wQ = (r.qwen_pct / 100) * chartW;
+        const qSuffix = r.qwen_lower_bound ? '%*' : '%';
+        const shortLabel = r.benchmark.replace('COCO dominant-object recognition', 'COCO object recognition');
         return `
-          <text x="${labelX - 10}" y="${y + 14}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="10.2" fill="#161614">${task}</text>
-          <text x="${labelX - 10}" y="${y + 27}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#6E6B64">${n} ${unit}</text>
-          <rect x="${labelX}" y="${y + 3}" width="${w1.toFixed(1)}" height="12" fill="#8B1E24"/>
-          <text x="${(labelX + w1 + 6).toFixed(1)}" y="${y + 13}" font-family="IBM Plex Mono, monospace" font-size="9.8" font-weight="600" fill="#8B1E24">${mainPct.toFixed(1)}%</text>
-          <rect x="${labelX}" y="${y + 18}" width="${w2.toFixed(1)}" height="12" fill="#6E6B64" fill-opacity="0.72"/>
-          <text x="${(labelX + w2 + 6).toFixed(1)}" y="${y + 28}" font-family="IBM Plex Mono, monospace" font-size="9.8" fill="#4E4C46">${qwenPct.toFixed(1)}%</text>
+          <text x="${labelX - 10}" y="${y + 15}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#161614">${shortLabel}</text>
+          <text x="${labelX - 10}" y="${y + 29}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#6E6B64">${r.scope}</text>
+          <rect x="${labelX}" y="${y + 3}" width="${wM.toFixed(1)}" height="13" fill="#8B1E24"/>
+          <text x="${(labelX + wM + 6).toFixed(1)}" y="${y + 13}" font-family="IBM Plex Mono, monospace" font-size="9.8" font-weight="700" fill="#8B1E24">${r.mavera_pct.toFixed(2)}%</text>
+          <rect x="${labelX}" y="${y + 19}" width="${wQ.toFixed(1)}" height="13" fill="#1D4E68" fill-opacity="0.78"/>
+          <text x="${(labelX + wQ + 6).toFixed(1)}" y="${y + 29}" font-family="IBM Plex Mono, monospace" font-size="9.8" fill="#1D4E68">${r.qwen_pct.toFixed(2)}${qSuffix}</text>
         `;
       })
       .join('');
 
+    const notes = rows
+      .map(
+        (r) =>
+          `<li style="margin-bottom:0.35rem;"><strong>${r.benchmark}</strong> (${r.metric}): ${r.caveat}</li>`
+      )
+      .join('');
+
     return `
-      <div style="font-family:var(--font-mono); font-size:0.74rem; color:var(--fg-muted); margin-bottom:0.65rem;">
-        Fixed matched subsets (V3.1 Main-100 vs. Qwen3.5-9B matched) — <strong>not full official leaderboards</strong>.
+      <div style="font-family:var(--font-mono); font-size:0.73rem; color:var(--fg-muted); margin-bottom:0.65rem;">
+        ${headerNote}
       </div>
       <div style="overflow-x:auto;">
-        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Matched fixed subset comparison between Bilge VLM V3.1 Main-100 and Qwen3.5-9B" style="width:100%; min-width:540px; height:auto; display:block;">
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Matched benchmark comparison between Mavera-9B-VLM and Qwen3.5-9B" style="width:100%; min-width:560px; height:auto; display:block;">
           <rect x="${labelX}" y="6" width="12" height="8" fill="#8B1E24"/>
-          <text x="${labelX + 18}" y="14" font-family="IBM Plex Mono, monospace" font-size="10" fill="#161614">V3.1 Main-100</text>
-          <rect x="${labelX + 130}" y="6" width="12" height="8" fill="#6E6B64" fill-opacity="0.72"/>
-          <text x="${labelX + 148}" y="14" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4E4C46">Qwen3.5-9B matched</text>
+          <text x="${labelX + 18}" y="14" font-family="IBM Plex Mono, monospace" font-size="10" fill="#161614">Mavera-9B-VLM</text>
+          <rect x="${labelX + 142}" y="6" width="12" height="8" fill="#1D4E68" fill-opacity="0.78"/>
+          <text x="${labelX + 160}" y="14" font-family="IBM Plex Mono, monospace" font-size="10" fill="#1D4E68">Qwen3.5-9B (matched 256×256, 4-bit)</text>
           ${[0, 25, 50, 75, 100]
             .map(
               (t) =>
-                `<line x1="${sx(t).toFixed(1)}" x2="${sx(t).toFixed(1)}" y1="${top - 4}" y2="${H - 18}" stroke="#E1DDD4"/><text x="${sx(t).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#6E6B64">${t}%</text>`
+                `<line x1="${sx(t).toFixed(1)}" x2="${sx(t).toFixed(1)}" y1="${top - 4}" y2="${H - 20}" stroke="#E1DDD4"/><text x="${sx(t).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#6E6B64">${t}%</text>`
             )
             .join('')}
           ${bars}
         </svg>
       </div>
+      <ul style="margin:0.65rem 0 0; padding-left:1.15rem; font-size:0.8rem; line-height:1.5; color:var(--fg-muted);">
+        ${notes}
+      </ul>
     `;
   };
 
-  const renderReleaseStatus = (d: VlmBenchmarksData) => {
-    const entries = Object.entries(d.full_release);
-    const rows = entries
-      .map(([suite, info]) => {
-        const mVal = info.main100_pct !== null ? `<strong>${info.main100_pct.toFixed(2)}%</strong>` : '<span style="color:var(--fg-subtle);">Pending (null)</span>';
-        const qVal =
-          info.qwen_pct !== undefined && info.qwen_pct !== null
-            ? `${info.qwen_pct.toFixed(2)}%`
-            : '<span style="color:var(--fg-subtle);">Pending (null)</span>';
-        return `
-          <tr>
-            <td><strong>${suite}</strong></td>
-            <td class="num">${info.n.toLocaleString()}</td>
-            <td class="num">${mVal}</td>
-            <td class="num">${qVal}</td>
-            <td style="font-family:var(--font-mono); font-size:0.75rem; color:var(--fg-muted);">${info.status}</td>
-          </tr>
-        `;
-      })
-      .join('');
-
-    const cap100 = d.caption_audit_100
-      ? `Separate ${d.caption_audit_100.n}-image caption audit: ${d.caption_audit_100.useful}/${d.caption_audit_100.n} useful & reliable, ${d.caption_audit_100.material_error}/${d.caption_audit_100.n} with material errors.`
-      : '';
+  const renderCaptions = (d: VlmBenchmarksPayload) => {
+    const s40 = d.categories.captions.sealed_40;
+    const a100 = d.categories.captions.audit_100;
 
     return `
-      <div style="padding:0.65rem 0.9rem; border:1px solid var(--accent-border); background:var(--accent-soft); font-family:var(--font-mono); font-size:0.75rem; color:var(--accent); margin-bottom:0.85rem;">
-        <strong>Release Gate: HOLD (Research Preview)</strong> — ${cap100} Unverified / pending full suites remain null and are never substituted with subset scores.
+      <div style="padding:0.6rem 0.85rem; border:1px solid var(--accent-border); background:var(--accent-soft); font-family:var(--font-mono); font-size:0.74rem; color:var(--accent); margin-bottom:0.85rem;">
+        <strong>Research Preview Limitation:</strong> Source-blind, model-assisted photograph inspection (not independently human-verified). Free-running captions remain unreliable for production use.
       </div>
-      <div class="table-wrap" style="margin-block:0;">
-        <table>
-          <thead>
-            <tr>
-              <th>Suite</th>
-              <th class="num">Total N</th>
-              <th class="num">V3.1 Main-100</th>
-              <th class="num">Qwen Matched</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem;">
+        <div style="border:1px solid var(--border); background:var(--bg); padding:0.9rem 1rem;">
+          <div style="font-family:var(--font-mono); font-size:0.71rem; text-transform:uppercase; color:var(--fg); letter-spacing:0.05em; margin-bottom:0.55rem;">
+            Sealed 40-Image Audit (Crossmodal-3600)
+          </div>
+          <svg viewBox="0 0 330 124" role="img" aria-label="Sealed 40-image caption audit comparing Mavera-9B-VLM and Qwen3.5-9B" style="width:100%; height:auto; display:block;">
+            <text x="0" y="24" font-family="IBM Plex Mono, monospace" font-size="10" fill="#161614">Mavera useful</text>
+            <rect x="116" y="12" width="${((s40.mavera_useful / 40) * 148).toFixed(1)}" height="15" fill="#2D5E4A"/>
+            <text x="${(122 + (s40.mavera_useful / 40) * 148).toFixed(1)}" y="24" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#2D5E4A">${s40.mavera_useful}/40 (25%)</text>
+
+            <text x="0" y="54" font-family="IBM Plex Mono, monospace" font-size="10" fill="#161614">Qwen useful</text>
+            <rect x="116" y="42" width="${((s40.qwen_useful / 40) * 148).toFixed(1)}" height="15" fill="#1D4E68"/>
+            <text x="${(122 + (s40.qwen_useful / 40) * 148).toFixed(1)}" y="54" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#1D4E68">${s40.qwen_useful}/40 (78%)</text>
+
+            <text x="0" y="86" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#8B1E24">Mavera errors</text>
+            <rect x="116" y="74" width="${((s40.mavera_material_errors / 40) * 148).toFixed(1)}" height="15" fill="#8B1E24"/>
+            <text x="${(122 + (s40.mavera_material_errors / 40) * 148).toFixed(1)}" y="86" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#8B1E24">${s40.mavera_material_errors}/40 (63%)</text>
+
+            <text x="0" y="114" font-family="IBM Plex Mono, monospace" font-size="9" fill="#6E6B64">Single Turkish sentence, 64-token budget · Qwen errors: ${s40.qwen_material_errors}/40.</text>
+          </svg>
+        </div>
+
+        <div style="border:1px solid var(--border); background:var(--bg); padding:0.9rem 1rem;">
+          <div style="font-family:var(--font-mono); font-size:0.71rem; text-transform:uppercase; color:var(--fg); letter-spacing:0.05em; margin-bottom:0.55rem;">
+            Separate 100-Image Audit (Mavera-9B-VLM)
+          </div>
+          <svg viewBox="0 0 330 124" role="img" aria-label="Separate 100-image Mavera-9B-VLM caption audit" style="width:100%; height:auto; display:block;">
+            <text x="0" y="28" font-family="IBM Plex Mono, monospace" font-size="10" fill="#161614">Useful &amp; reliable</text>
+            <rect x="122" y="16" width="${((a100.mavera_useful / 100) * 142).toFixed(1)}" height="16" fill="#2D5E4A"/>
+            <text x="${(128 + (a100.mavera_useful / 100) * 142).toFixed(1)}" y="28" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#2D5E4A">${a100.mavera_useful}/100</text>
+
+            <text x="0" y="64" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#8B1E24">Material error</text>
+            <rect x="122" y="52" width="${((a100.mavera_material_errors / 100) * 142).toFixed(1)}" height="16" fill="#8B1E24"/>
+            <text x="${(128 + (a100.mavera_material_errors / 100) * 142).toFixed(1)}" y="64" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#8B1E24">${a100.mavera_material_errors}/100</text>
+
+            <text x="0" y="114" font-family="IBM Plex Mono, monospace" font-size="9" fill="#6E6B64">Remaining 13/100 were partial or minor-error descriptions.</text>
+          </svg>
+        </div>
       </div>
+    `;
+  };
+
+  const renderRecognition = (d: VlmBenchmarksPayload) => {
+    const rec = d.categories.recognition_diagnostic;
+    return `
+      <div style="padding:0.7rem 0.9rem; border:1px solid var(--accent-border); border-left:3px solid var(--accent); background:var(--accent-soft); font-size:0.84rem; line-height:1.5; color:var(--fg); margin-bottom:0.85rem;">
+        <strong style="color:var(--accent);">Separated Diagnostic — Vocabulary Bias Caveat:</strong> ${rec.warning}
+      </div>
+      ${renderPairedBars(
+        rec.rows,
+        'Isolated diagnostic fixture (not part of general visual understanding comparisons).'
+      )}
     `;
   };
 
@@ -206,27 +197,29 @@ export function initGroundingLab(root: HTMLElement) {
       b.setAttribute('aria-selected', String(sel));
       b.setAttribute('aria-pressed', String(sel));
     });
-    if (activeTab === 'audit') panelHost.innerHTML = renderAudit(data);
-    else if (activeTab === 'subsets') panelHost.innerHTML = renderSubsets(data);
-    else panelHost.innerHTML = renderReleaseStatus(data);
+
+    if (activeTab === 'vqa') {
+      panelHost.innerHTML = renderPairedBars(
+        data.categories.vqa.rows,
+        'Visual QA suites (* Qwen CV-Bench score is a cap-corrected lower bound after replaying 636 capped rows; 146 remain invalid).'
+      );
+    } else if (activeTab === 'spatial') {
+      panelHost.innerHTML = renderPairedBars(
+        [...data.categories.hallucination.rows, data.categories.spatial.rows[0]],
+        'Hallucination screening (POPE, exposure-screened 8,388) and paired left/right & above/below spatial discrimination (388 pairs).'
+      );
+    } else if (activeTab === 'captions') {
+      panelHost.innerHTML = renderCaptions(data);
+    } else {
+      panelHost.innerHTML = renderRecognition(data);
+    }
   };
 
-  observeLazyMount(root, {
-    async onMount() {
-      try {
-        data = await loadVisualizationData<VlmBenchmarksData>(dataUrl);
-        render();
-      } catch {
-        if (panelHost) {
-          panelHost.innerHTML = '<div class="viz-fallback">Could not load reported VLM benchmark JSON.</div>';
-        }
-      }
-    },
-  });
+  observeLazyMount(root, { onMount: render });
 
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      activeTab = btn.dataset.glTab || 'audit';
+      activeTab = btn.dataset.glTab || 'vqa';
       render();
     });
   });

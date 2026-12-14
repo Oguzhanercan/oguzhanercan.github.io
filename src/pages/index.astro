@@ -20,11 +20,21 @@ const allResearch = (await getCollection('research'))
 const featuredResearch = allResearch.filter((r) => r.data.featured);
 const researchList = featuredResearch.length > 0 ? featuredResearch : allResearch;
 
+const formatResearchStatus = (status?: string, custom?: string) => {
+  if (custom) return custom;
+  const map: Record<string, string> = {
+    'research-release': 'Research Release',
+    'research-preview': 'Research Preview',
+    'in-preparation': 'In Preparation',
+  };
+  return status ? map[status] ?? status : undefined;
+};
+
 const allArticles = (await getCollection('articles'))
   .filter((entry) => isVisibleEntry(entry.data))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
-const allTalks = (await getCollection('talks'))
+const allPresentations = (await getCollection('presentations'))
   .filter((entry) => isVisibleEntry(entry.data))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
@@ -34,8 +44,8 @@ const profileLinks = [
   profile.links.huggingface && { label: 'Hugging Face', href: profile.links.huggingface },
   profile.links.linkedin && { label: 'LinkedIn', href: profile.links.linkedin },
   profile.links.x && { label: 'X', href: profile.links.x },
+  profile.links.email && { label: 'Email', href: profile.links.email },
   profile.links.cv && { label: 'CV', href: profile.links.cv },
-  { label: 'About', href: '/about/' },
 ].filter(Boolean) as Array<{ label: string; href: string }>;
 ---
 
@@ -63,13 +73,22 @@ const profileLinks = [
           </div>
         </div>
 
-        <aside class="home-meta-col" aria-label="Research interests">
-          <p class="meta-label">Research Focus</p>
-          <ul class="interests-list">
-            {profile.research_interests.map((item) => (
-              <li>{item}</li>
-            ))}
-          </ul>
+        <aside class="home-meta-col" aria-label="Research interests and data expertise">
+          <div class="meta-block">
+            <p class="meta-label">Research Interests</p>
+            <ul class="interests-list">
+              {profile.research_interests.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </div>
+
+          {profile.data_expertise && profile.data_expertise.length > 0 && (
+            <div class="meta-block">
+              <p class="meta-label">Data Expertise</p>
+              <p class="expertise-inline">{profile.data_expertise.join(' · ')}</p>
+            </div>
+          )}
         </aside>
       </div>
     </section>
@@ -88,6 +107,11 @@ const profileLinks = [
             <div class="index-body">
               <h3 class="index-title">
                 <a href={`/research/${item.id}/`}>{item.data.title}</a>
+                {formatResearchStatus(item.data.status, item.data.statusLabel) && (
+                  <span class="status-tag">
+                    {formatResearchStatus(item.data.status, item.data.statusLabel)}
+                  </span>
+                )}
                 {item.data.draft && <span class="status-tag status-tag--draft">Draft</span>}
               </h3>
               <p class="index-desc">{item.data.description}</p>
@@ -104,8 +128,16 @@ const profileLinks = [
               )}
 
               <div class="action-strip">
+                {item.data.links?.huggingface && (
+                  <a href={item.data.links.huggingface} rel="noopener noreferrer">Model Weights</a>
+                )}
+                {item.data.links?.github && (
+                  <a href={item.data.links.github} rel="noopener noreferrer">GitHub</a>
+                )}
+                {item.data.articleSlug && (
+                  <a href={`/writing/${item.data.articleSlug}/`}>Research Article</a>
+                )}
                 <a href={`/research/${item.id}/`}>Overview</a>
-                {item.data.articleSlug && <a href={`/writing/${item.data.articleSlug}/`}>Article</a>}
                 {item.data.links?.paper && (
                   <a href={item.data.links.paper} rel="noopener noreferrer">Paper</a>
                 )}
@@ -114,9 +146,6 @@ const profileLinks = [
                 )}
                 {item.data.links?.model && (
                   <a href={item.data.links.model} rel="noopener noreferrer">Model</a>
-                )}
-                {item.data.links?.huggingface && (
-                  <a href={item.data.links.huggingface} rel="noopener noreferrer">Hugging Face</a>
                 )}
                 {item.data.links?.code && (
                   <a href={item.data.links.code} rel="noopener noreferrer">Code</a>
@@ -175,37 +204,37 @@ const profileLinks = [
       )}
     </section>
 
-    <!-- Talks & Presentations -->
-    <section class="section" aria-labelledby="sec-talks">
+    <!-- Presentations -->
+    <section class="section" aria-labelledby="sec-presentations">
       <div class="section-head">
-        <h2 class="section-title" id="sec-talks">Talks &amp; Presentations</h2>
-        <a class="section-more" href="/talks/">All talks →</a>
+        <h2 class="section-title" id="sec-presentations">Presentations</h2>
+        <a class="section-more" href="/presentations/">All presentations →</a>
       </div>
 
       <ul class="index-list">
-        {allTalks.map((talk) => (
+        {allPresentations.map((item) => (
           <li class="index-row">
-            <time class="index-date" datetime={formatIsoDate(talk.data.updated ?? talk.data.date)}>
-              {formatDate(talk.data.updated ?? talk.data.date, 'en')}
+            <time class="index-date" datetime={formatIsoDate(item.data.updated ?? item.data.date)}>
+              {formatDate(item.data.updated ?? item.data.date, 'en')}
             </time>
             <div class="index-body">
               <h3 class="index-title">
-                <a href={`/talks/${talk.id}/`}>{talk.data.title}</a>
+                <a href={`/presentations/${item.id}/`}>{item.data.title}</a>
               </h3>
-              {(talk.data.event || talk.data.slideCount) && (
+              {(item.data.event || item.data.slideCount) && (
                 <p class="index-meta">
-                  {talk.data.event}
-                  {talk.data.slideCount ? ` · ${talk.data.slideCount} slides` : ''}
+                  {item.data.event}
+                  {item.data.slideCount ? ` · ${item.data.slideCount} slides` : ''}
                 </p>
               )}
-              <p class="index-desc">{talk.data.description}</p>
+              <p class="index-desc">{item.data.description}</p>
               <div class="action-strip">
-                <a href={`/talks/${talk.id}/`}>View Presentation</a>
-                {talk.data.file && (
-                  <a href={talk.data.file} target="_blank" rel="noopener noreferrer">Open Fullscreen</a>
+                <a href={`/presentations/${item.id}/`}>View Presentation</a>
+                {item.data.file && (
+                  <a href={item.data.file} target="_blank" rel="noopener noreferrer">Open Fullscreen</a>
                 )}
-                {talk.data.downloadFile && (
-                  <a href={talk.data.downloadFile} download>Download</a>
+                {item.data.downloadFile && (
+                  <a href={item.data.downloadFile} download>Download</a>
                 )}
               </div>
             </div>

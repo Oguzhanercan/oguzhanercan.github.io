@@ -27,29 +27,34 @@ const Content = rendered?.Content;
         </div>
 
         <aside class="home-meta-col">
-          <p class="meta-label">Profiles &amp; Contact</p>
-          <ul class="interests-list" style="gap:0.45rem;">
-            {profile.links.github && (
-              <li><a href={profile.links.github} rel="noopener noreferrer">GitHub ↗</a></li>
-            )}
-            {profile.links.scholar && (
-              <li><a href={profile.links.scholar} rel="noopener noreferrer">Google Scholar ↗</a></li>
-            )}
-            {profile.links.huggingface && (
-              <li><a href={profile.links.huggingface} rel="noopener noreferrer">Hugging Face ↗</a></li>
-            )}
-            {profile.links.linkedin && (
-              <li><a href={profile.links.linkedin} rel="noopener noreferrer">LinkedIn ↗</a></li>
-            )}
-            {profile.links.x && (
-              <li><a href={profile.links.x} rel="noopener noreferrer">X (@oguzhannercan) ↗</a></li>
-            )}
-            {profile.links.cv && (
-              <li><a href={profile.links.cv}>Curriculum Vitae (PDF) ↓</a></li>
-            )}
-          </ul>
+          <div class="meta-block">
+            <p class="meta-label">Profiles &amp; Contact</p>
+            <ul class="interests-list" style="gap:0.45rem;">
+              {profile.links.github && (
+                <li><a href={profile.links.github} rel="noopener noreferrer">GitHub ↗</a></li>
+              )}
+              {profile.links.scholar && (
+                <li><a href={profile.links.scholar} rel="noopener noreferrer">Google Scholar ↗</a></li>
+              )}
+              {profile.links.huggingface && (
+                <li><a href={profile.links.huggingface} rel="noopener noreferrer">Hugging Face ↗</a></li>
+              )}
+              {profile.links.linkedin && (
+                <li><a href={profile.links.linkedin} rel="noopener noreferrer">LinkedIn ↗</a></li>
+              )}
+              {profile.links.x && (
+                <li><a href={profile.links.x} rel="noopener noreferrer">X (@oguzhannercan) ↗</a></li>
+              )}
+              {profile.links.email && (
+                <li><a href={profile.links.email}>Email ↗</a></li>
+              )}
+              {profile.links.cv && (
+                <li><a href={profile.links.cv}>Curriculum Vitae (PDF) ↓</a></li>
+              )}
+            </ul>
+          </div>
 
-          <div style="margin-top:1.75rem;">
+          <div class="meta-block">
             <p class="meta-label">Research Interests</p>
             <ul class="interests-list">
               {profile.research_interests.map((item) => (
@@ -57,6 +62,13 @@ const Content = rendered?.Content;
               ))}
             </ul>
           </div>
+
+          {profile.data_expertise && profile.data_expertise.length > 0 && (
+            <div class="meta-block">
+              <p class="meta-label">Data Expertise</p>
+              <p class="expertise-inline">{profile.data_expertise.join(' · ')}</p>
+            </div>
+          )}
         </aside>
       </div>
     </section>

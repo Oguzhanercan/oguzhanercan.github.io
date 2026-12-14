@@ -13,36 +13,64 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const { data } = entry;
+
+const statusMap: Record<string, string> = {
+  'research-release': 'Research Release',
+  'research-preview': 'Research Preview',
+  'in-preparation': 'In Preparation',
+};
+const statusDisplay = data.statusLabel ?? statusMap[data.status] ?? data.status;
 ---
 
 <BaseLayout
   title={data.title}
   description={data.description}
+  ogImage={data.ogImage}
+  ogImageAlt={data.ogImageAlt}
   noindex={data.draft}
 >
   <div class="shell">
     <header class="page-head">
+      {data.showMaveraBanner && (
+        <div class="brand-banner-strip">
+          <img
+            src="/mavera/mavera-banner.png"
+            alt="Mavera Research"
+            width="2172"
+            height="724"
+            decoding="async"
+          />
+        </div>
+      )}
+
       <p class="page-kicker">
         <a href="/research/" style="color:var(--fg-muted); text-decoration:none;">← Research</a>
         {data.area ? ` / ${data.area}` : ''}
       </p>
       <h1 class="page-title">
         {data.title}
+        <span class="status-tag">{statusDisplay}</span>
         {data.draft && <span class="status-tag status-tag--draft">Draft</span>}
       </h1>
       <p class="page-lead">{data.description}</p>
 
-      <div class="index-meta" style="margin-top:1rem;">
-        <span>Status: {data.status}</span>
+      <div class="index-meta" style="margin-top:0.95rem;">
+        <span>Status: {statusDisplay}</span>
         {data.date && <> · <span>Date: {formatDate(data.date, 'en')}</span></>}
         {data.collaborators && data.collaborators.length > 0 && (
           <> · <span>Collaborators: {data.collaborators.join(', ')}</span></>
         )}
       </div>
 
-      <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:1.35rem;">
+      <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:1.25rem;">
         {data.articleSlug && (
-          <a class="btn btn--accent" href={`/writing/${data.articleSlug}/`}>Read Article</a>
+          <a class="btn btn--accent" href={`/writing/${data.articleSlug}/`}>Research Article</a>
+        )}
+        {data.links?.huggingface && (
+          <a class="btn" href={data.links.huggingface} rel="noopener noreferrer">Model Weights</a>
+        )}
+        {data.links?.github && (
+          <a class="btn" href={data.links.github} rel="noopener noreferrer">GitHub</a>
         )}
         {data.links?.paper && (
           <a class="btn btn--accent" href={data.links.paper} rel="noopener noreferrer">Paper (arXiv)</a>
@@ -55,9 +83,6 @@ const { data } = entry;
         )}
         {data.links?.model && (
           <a class="btn" href={data.links.model} rel="noopener noreferrer">Model Weights</a>
-        )}
-        {data.links?.huggingface && (
-          <a class="btn" href={data.links.huggingface} rel="noopener noreferrer">Hugging Face</a>
         )}
         {data.links?.report && (
           <a class="btn" href={data.links.report} rel="noopener noreferrer">Technical Report</a>
@@ -117,14 +142,26 @@ const { data } = entry;
     {(data.attribution || data.attributionTr) && (
       <section class="section">
         <div class="section-head">
-          <h2 class="section-title">Attribution &amp; License</h2>
+          <h2 class="section-title">Built with Bilge — Attribution &amp; License</h2>
         </div>
         <div class="attribution-box" style="margin-top:0;">
           {data.attribution && <p style="margin:0 0 0.45rem;">{data.attribution}</p>}
           {data.attributionTr && <p style="margin:0 0 0.45rem;">{data.attributionTr}</p>}
-          {data.licenseUrl && (
+          {(data.upstreamModelUrl || data.licenseUrl) && (
             <p style="margin:0; font-family:var(--font-mono); font-size:0.78rem;">
-              License: <a href={data.licenseUrl} rel="noopener noreferrer">{data.licenseUrl}</a>
+              {data.upstreamModelUrl && (
+                <>
+                  Upstream model:{' '}
+                  <a href={data.upstreamModelUrl} rel="noopener noreferrer">BILGEM-AI/Bilge-9B-base</a>
+                </>
+              )}
+              {data.upstreamModelUrl && data.licenseUrl && ' · '}
+              {data.licenseUrl && (
+                <>
+                  License:{' '}
+                  <a href={data.licenseUrl} rel="noopener noreferrer">{data.licenseUrl}</a>
+                </>
+              )}
             </p>
           )}
         </div>

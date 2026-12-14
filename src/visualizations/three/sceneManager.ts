@@ -58,7 +58,7 @@ export async function createThreeScene(options: ThreeSceneOptions): Promise<Thre
   } = options;
 
   if (!isWebGLAvailable()) {
-    onFallback?.('WebGL bu tarayıcı ortamında kullanılamıyor; statik 2B görünüm gösteriliyor.');
+    onFallback?.('WebGL is unavailable in this browser environment; showing the static 2D fallback.');
     return null;
   }
 
@@ -69,7 +69,7 @@ export async function createThreeScene(options: ThreeSceneOptions): Promise<Thre
     const mod = await import('three/examples/jsm/controls/OrbitControls.js');
     OrbitControlsCtor = mod.OrbitControls;
   } catch {
-    onFallback?.('Three.js modülü yüklenemedi.');
+    onFallback?.('The Three.js module could not be loaded.');
     return null;
   }
 
@@ -81,7 +81,7 @@ export async function createThreeScene(options: ThreeSceneOptions): Promise<Thre
       powerPreference: 'default',
     });
   } catch {
-    onFallback?.('WebGL bağlamı başlatılamadı; statik 2B görünüm gösteriliyor.');
+    onFallback?.('WebGL context could not be initialized; showing the static 2D fallback.');
     return null;
   }
 

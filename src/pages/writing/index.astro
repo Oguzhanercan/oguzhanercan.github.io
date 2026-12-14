@@ -19,8 +19,8 @@ const allTags = Array.from(new Set(articles.flatMap((a) => a.data.tags))).sort()
       <p class="page-kicker">Archive / Writing</p>
       <h1 class="page-title">Writing</h1>
       <p class="page-lead">
-        Long-form research essays, technical notes, and visual explanations—primarily in Turkish,
-        with mathematical notation and interactive diagrams.
+        Long-form research essays, technical notes, and visual explanations with mathematical
+        notation and interactive diagrams.
       </p>
       {allTags.length > 0 && (
         <div class="tag-line" style="margin-top:1rem;">
@@ -74,7 +74,7 @@ const allTags = Array.from(new Set(articles.flatMap((a) => a.data.tags))).sort()
           </p>
           <p style="margin:0; font-family:var(--font-mono); font-size:0.8rem;">
             Follow updates via <a href="/rss.xml">RSS feed</a> or explore the{' '}
-            <a href="/talks/diffusion-and-flow-models/">Diffusion &amp; Flow Models slides</a>.
+            <a href="/presentations/diffusion-and-flow-models/">Diffusion &amp; Flow Models slides</a>.
           </p>
         </div>
       )}

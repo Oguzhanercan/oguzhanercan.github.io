@@ -1,0 +1,122 @@
+---
+title: "Teaching Bilge 9B to see"
+description: "Mavera-9B-VLM: a multimodal research preview built on Bilge-9B-base and frozen SigLIP 2 visual representations."
+date: 2026-12-14
+lang: en
+category: essay
+tags:
+  - multimodal-learning
+  - representation-learning
+  - vision-language-models
+draft: true
+featured: true
+math: true
+projectSlug: "mavera-9b-vlm"
+showMaveraBanner: true
+ogImage: "/mavera/og-mavera-9b-vlm.png"
+ogImageAlt: "Mavera-9B-VLM — Teaching Bilge 9B to see"
+repoLinks:
+  huggingface: "https://huggingface.co/oguzhanercan/Mavera-9B-VLM"
+  github: "https://github.com/Oguzhanercan/Mavera-9B-VLM"
+upstreamModelUrl: "https://huggingface.co/BILGEM-AI/Bilge-9B-base"
+attribution: "Built with Bilge. Language model: TÜBİTAK BİLGEM's Bilge-9B-base. Mavera-9B-VLM is an independent research preview and is not endorsed, approved, tested, certified or validated by TÜBİTAK or TÜBİTAK BİLGEM."
+licenseUrl: "https://bilge.gov.tr/license/"
+---
+
+import VisionPipeline from '@/visualizations/vlm/VisionPipeline.astro';
+import RepresentationAlignment from '@/visualizations/vlm/RepresentationAlignment.astro';
+import PortalNormLab from '@/visualizations/vlm/PortalNormLab.astro';
+import GroundingLab from '@/visualizations/vlm/GroundingLab.astro';
+
+The release of [Bilge-9B-base](https://huggingface.co/BILGEM-AI/Bilge-9B-base) by TÜBİTAK BİLGEM provides a valuable foundation for further research on Turkish language models. Bilge was released strictly as a text-only model, making multimodal adaptation a natural next question: what does it take to connect an existing visual encoder to a pretrained Turkish decoder under a modest compute budget, and where do the resulting capabilities actually stop?
+
+**Mavera-9B-VLM** is a multimodal research preview built on Bilge-9B-base and a frozen [SigLIP 2](https://arxiv.org/abs/2502.14786) Base/16 vision encoder. Adaptation was carried out on a single RTX 3090 using paired image–text supervision; that compute budget covers multimodal adaptation only and excludes the substantial pretraining behind both Bilge-9B-base and SigLIP 2. Weights, inference code and evaluation methodology are released publicly, while training code and ongoing research artifacts remain private.
+
+What makes this work interesting to me is not merely getting a language model to accept pixel inputs, but the persistent gap between visual information encoded by a frozen backbone and visual information that an autoregressive decoder can reliably act upon.
+
+## 1. From pixels to a spatial visual prefix
+
+A Vision Transformer converts an image into a grid of patch embeddings. After passing through self-attention layers, each patch vector encodes both local appearance and global scene context from surrounding patches. A decoder-only language model likewise operates on a sequence of vectors, yet the two spaces differ in dimensionality, scale and semantic geometry.
+
+Following the spatial visual prefix paradigm popularized by [LLaVA](https://arxiv.org/abs/2304.08485), Mavera-9B-VLM bridges the two models with a compact, fixed-token interface:
+
+1. **Image preprocessing:** Every input RGB image is resized to $256 \times 256$ pixels.
+2. **Frozen vision encoder:** A frozen SigLIP 2 Base/16 encoder partitions the image into a $16 \times 16$ patch grid, yielding $256 \times 768$ spatial features.
+3. **Spatial pooling:** Two-dimensional adaptive average pooling compresses the $16 \times 16$ grid to an $8 \times 8$ layout ($64 \times 768$), trading fine-grained spatial resolution for a compact token budget that remains tractable on a single GPU.
+4. **2D position embeddings:** Learned row and column embeddings are added to the $8 \times 8$ grid so the downstream decoder retains explicit two-dimensional coordinates after flattening.
+5. **Visual projector and native-scale normalization:** A two-layer GELU MLP maps each 768-dimensional vector into Bilge's 4,096-dimensional embedding space, followed by a fixed LayerNorm calibrated to Bilge's native embedding scale. Global Weight Compensation is disabled in the released model.
+6. **Multimodal decoding:** The resulting 64 visual embeddings are prepended to the tokenized text sequence and processed by Bilge-9B-base adapted with all-linear [QLoRA](https://arxiv.org/abs/2305.14314) adapters (building on [LoRA](https://arxiv.org/abs/2106.09685)).
+
+<VisionPipeline />
+
+Formally, if $Z = f_v(I) \in \mathbb{R}^{N_v \times d_v}$ denotes the pooled spatial features with $N_v = 64$ and $d_v = 768$, the projector and output normalization produce $P = f_p(Z) \in \mathbb{R}^{64 \times 4096}$. Conditioned on both the visual prefix $P$ and the text prompt embeddings $E(q)$, the language model generates an answer autoregressively:
+
+$$p_\theta(y \mid I, q) = \prod_{t=1}^{T} p_\theta\bigl(y_t \mid P, E(q), y_{<t}\bigr).$$
+
+Resolving the dimensional mismatch from $768$ to $4{,}096$ is straightforward. Ensuring that the decoder genuinely conditions its predictions on those 64 vectors—while respecting the physical limits imposed by a fixed $256 \times 256$ input and an $8 \times 8$ pooled grid—is the actual modeling challenge. Each visual token summarizes a $32 \times 32$-pixel receptive field before contextual mixing, which makes coarse scene layout and prominent objects tractable under a single-GPU memory budget, while naturally limiting dense OCR, fine-grained counting and small background details.
+
+## 2. Representation spaces and why geometry alone is not alignment
+
+Before settling on the spatial visual prefix described above, we first explored an initial latent-alignment approach inspired by [Platonic Reasoning](https://arxiv.org/abs/2611.41696) by Balestriero and LeCun (using a frozen [DINOv2](https://arxiv.org/abs/2304.07193) representation). That exploratory direction motivated our move toward dense spatial prefixes; the released Mavera-9B-VLM architecture uses paired image–text supervision over 64 spatial tokens and does not include the earlier latent-alignment pathway.
+
+Thinking about cross-modal interfaces geometrically helps clarify why alignment is subtler than matching vector shapes. Consider two representation clouds—one produced by a vision encoder, the other occupying the language model's token embedding manifold. A linear or orthogonal map can rotate, center and rescale the source cloud so its low-order moments match the target distribution:
+
+$$\min_{R^\top R = I} \|A R - B\|_F^2.$$
+
+<RepresentationAlignment />
+
+Even when global means, covariances and dimensionality agree closely, matching geometric statistics does **not** guarantee semantic correspondence. A rotated cluster of image patches sitting on the right spherical shell has no intrinsic reason to land near the Turkish token embeddings for *kedi* or *sol tarafta*. Geometry provides a well-conditioned starting point; semantic alignment still has to be learned from multimodal supervision.
+
+## 3. Projector initialization and scale
+
+Two recent papers directly informed how we initialized and scaled the spatial interface. Gröger et al. ([Rethinking Projector Training in Multimodal LLMs](https://arxiv.org/abs/2610.18598)) introduced **PORTAL**, a projector initialization method derived from the principal axes and standard deviations of the source visual features and target language embeddings. Separately, Li et al. ([The Unseen Bias](https://arxiv.org/abs/2512.08374)) examined how norm mismatches between visual tokens and text tokens affect pre-norm Transformer decoders.
+
+In a pre-norm residual block,
+
+$$h_{l+1} = h_l + F_l\bigl(\operatorname{Norm}(h_l)\bigr),$$
+
+the normalization layer rescales the input to the sublayer $F_l$, but the skip connection adds the output directly back to the unnormalized residual state $h_l$. If incoming visual embeddings carry a substantially different norm from native text embeddings, the relative magnitude of early-layer updates shifts accordingly.
+
+<PortalNormLab />
+
+Projector initialization following PORTAL and output-norm matching motivated by prior work were important considerations during development. A detailed analysis of projector training dynamics is left to future work.
+
+## 4. From visual availability to decoder utilization
+
+A useful mental model for multimodal adaptation is to separate two questions: *is the required visual information present in the frozen encoder's features?* and *does the adapted language decoder actually extract and use it when generating text?*
+
+Spatial reasoning illustrates the distinction clearly. Suppose we evaluate opposite left/right or above/below image pairs and require the model to answer **both** images correctly. A decoder that leans on language priors—always guessing “left” or defaulting to a frequent object category—can achieve roughly 50% per-question accuracy while failing almost every contrast pair.
+
+Information present in visual encoder features is not necessarily used correctly by the generative decoder. Bridging that gap required moving from lightweight attention-only adaptation to full-depth, all-linear QLoRA adapters over Bilge-9B-base, trained with mixed multimodal supervision and text replay to preserve general Turkish language behavior across tasks. Even after that transition, however, another gap remained: greater sensitivity to visual inputs during development did not translate into comparably reliable free-running captions. Measuring whether a model prefers the true image under teacher forcing is not the same as verifying that its unconstrained, sentence-length descriptions stay faithful to what is actually in the photograph.
+
+## 5. Audited evaluation and current limitations
+
+We evaluated Mavera-9B-VLM against **Qwen3.5-9B** under a controlled, matched protocol: $256 \times 256$ resized RGB inputs for both models, 4-bit (NF4) language-model weights, greedy decoding, batch size 8 and an initial 12-token answer budget. Resizing both models to $256 \times 256$ isolates the visual-language interface under the same input resolution rather than comparing against native high-resolution tiling, while 4-bit quantization keeps both models runnable on a single 24 GB GPU. Because this is a controlled low-resolution, 4-bit protocol—and several suites are custom or subsampled fixtures—these figures are reproducible project comparisons rather than official public leaderboard scores.
+
+On **CV-Bench**, the 12-token budget truncated 636 Qwen3.5-9B responses before an option letter appeared (zero Mavera rows hit the cap). Following a predefined retry policy, we replayed those exact 636 Qwen rows with a 192-token budget under identical inputs and weights. That recovery raised Qwen's official source-weighted score to **78.67%**, with 146 residual rows still invalid—so 78.67% should be read as a **lower bound** under this protocol rather than Qwen's full native-resolution ceiling.
+
+Training lineage inspection also identified image overlap with COCO `val2014`: **28 POPE images** (504 questions) and **139 VQAv2-TR images** (148 questions) appeared as training images in the project lineage (never paired with the benchmark questions themselves). We therefore report **exposure-screened** rosters as primary below, excluding those and other historically seen images; upstream pretraining exposure of Bilge-9B-base, SigLIP 2 and Qwen3.5-9B remains unknown, so no evaluation here should be treated as contamination-free.
+
+<GroundingLab />
+
+Across general visual understanding, spatial reasoning and hallucination screening, Mavera-9B-VLM trails the matched Qwen3.5-9B baseline by a substantial margin: **48.86%** versus **78.67%*** on official CV-Bench (`n=2,638`; screened `2,629`: 48.84% vs 78.73%*), **79.26%** versus **86.50%** on screened POPE accuracy (`n=8,388`; F1 75.44% vs 85.21%; unscreened 79.57% vs 86.62%), **62.16%** versus **80.92%** on screened VQAv2-TR strict exact match (`n=2,196`; 10-reference consensus 66.53% vs 85.94%; unscreened 62.38% vs 80.71%), **36.53%** versus **65.00%** on the 1,500-item GQA balanced-validation subset, and **52.32%** versus **57.22%** on 388 natural spatial contrast pairs.
+
+One diagnostic requires explicit caution. On our 1,000-image Turkish COCO dominant-object recognition fixture, Mavera-9B-VLM scored **65.20%** against Qwen3.5-9B's **49.30%**. That number is **not** evidence of superior general visual recognition: Mavera was trained on the exact Turkish COCO category vocabulary used as ground truth, while the strict exact-match scorer accepts no synonyms—penalizing reasonable Qwen answers such as *trafik ışığı* for *trafik lambası* or broader hypernyms such as *yiyecek*. For that reason, we separate it as a vocabulary-sensitive diagnostic rather than a headline benchmark.
+
+Open-ended caption reliability remains the clearest limitation of this preview:
+
+- In a sealed **40-image** Crossmodal-3600 caption audit (single Turkish sentence, 64-token budget), Mavera-9B-VLM produced **10/40** useful and reliable captions and **25/40** captions containing a material error, compared with **31/40** useful and reliable captions (8 material errors) for matched Qwen3.5-9B.
+- In a separate **100-image** Mavera-only audit using the same procedure, **36/100** captions were judged useful and reliable while **51/100** contained a material error.
+
+Both caption audits used source-blind, model-assisted photograph inspection rather than independent multi-rater human verification; no human inter-annotator agreement is claimed.
+
+Mavera-9B-VLM should therefore be understood strictly as a **multimodal research preview built on Bilge-9B-base and SigLIP 2**, not as a production-ready vision-language system. Its contribution is demonstrating a transparent, single-GPU multimodal adaptation pipeline for an open Turkish backbone and documenting its measured capabilities and failure modes plainly. Improving compositional reasoning and factual free-running generation—understanding why visual evidence available in the encoder is still only partially utilized by the decoder—remains the focus of ongoing work.
+
+### References
+
+- Liu et al., [Visual Instruction Tuning](https://arxiv.org/abs/2304.08485), 2023.
+- Tschannen et al., [SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features](https://arxiv.org/abs/2502.14786), 2025.
+- Balestriero and LeCun, [Platonic Reasoning](https://arxiv.org/abs/2611.41696), 2026 (preprint); Oquab et al., [DINOv2: Learning Robust Visual Features without Supervision](https://arxiv.org/abs/2304.07193), 2023.
+- Gröger et al., [Rethinking Projector Training in Multimodal LLMs](https://arxiv.org/abs/2610.18598), 2026 (preprint).
+- Li et al., [The Unseen Bias: How Norm Discrepancy Affects Multimodal LLMs](https://arxiv.org/abs/2512.08374), 2025 (preprint).
+- Hu et al., [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685), 2021; Dettmers et al., [QLoRA: Efficient Finetuning of Quantized LLMs](https://arxiv.org/abs/2305.14314), 2023.

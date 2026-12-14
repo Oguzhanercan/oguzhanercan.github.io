@@ -1,35 +1,34 @@
 ---
 import VisualizationFrame from '@/visualizations/core/VisualizationFrame.astro';
+import flashBenchmarks from '@/data/benchmarks/mavera-flash-9b.json';
 
 const id = `viz-flash-bench-${Math.random().toString(36).slice(2, 8)}`;
+const serialized = JSON.stringify(flashBenchmarks);
 ---
 
 <VisualizationFrame
   id={id}
-  title="Reported Serving Speedups, Scaling, Active Benchmarks, and Determinism Modes"
-  badge="Reported Measurements · JSON"
+  title="Mavera-FLASH-9B — Audited Experimental Measurements"
+  badge="Measured Experimental Data"
   layout="wide"
   lang="en"
-  accessibleDescription="Interactive explorer of reported Bilge 9B FLASH measurements: paired end-to-end speedups across 7 domains (overall 1.729x for 16K and 1.700x for 32K), validation scaling across 1.22M to 4.65M unique tokens, paired accuracy deltas across 6,607 active generation items, and default fast versus batch-invariant (360/360 exact) serving modes."
+  caption="Measured: native vLLM 0.35.0, NVIDIA A100-80GB (single-request latency, concurrency, and context diagnostics) and A100-40GB (6,607-item active generation evaluation and batch-invariant checks), BF16, greedy decoding. Headline 1.729× is the ratio of summed end-to-end latencies across 42 prompts (1.706× on 38 overlap-screened prompts)."
+  accessibleDescription="Interactive benchmark explorer of independently verified Mavera-FLASH-9B measurements across single-request throughput and domains (1.729x ratio of summed latencies, 81.30 to 139.26 tok/s), context-length and concurrency regimes, 6,607-item active speculative generation, and default BF16 versus batch-invariant serving modes (360/360 exact; 1.644x single-request; 0.74x on 120 batched prompts)."
 >
-  <div data-flash-benchmarks data-data-url="/visualization-data/flash-benchmarks.json">
+  <div data-flash-benchmarks>
+    <script type="application/json" data-fb-json set:html={serialized} />
     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.85rem;">
-      <div role="tablist" aria-label="FLASH benchmark views" style="display:flex; flex-wrap:wrap; gap:0.4rem;">
-        <button type="button" role="tab" class="viz-btn viz-btn--accent" data-fb-tab="speed" aria-selected="true" aria-pressed="true">Serving Speedup (n=42)</button>
-        <button type="button" role="tab" class="viz-btn" data-fb-tab="scaling" aria-selected="false" aria-pressed="false">Training Scaling</button>
-        <button type="button" role="tab" class="viz-btn" data-fb-tab="active" aria-selected="false" aria-pressed="false">Active Gen (N=6,607)</button>
-        <button type="button" role="tab" class="viz-btn" data-fb-tab="modes" aria-selected="false" aria-pressed="false">Fast vs. Batch-Invariant</button>
-      </div>
-
-      <div data-fb-variant-bar style="display:inline-flex; gap:0.35rem;">
-        <button type="button" class="viz-btn" data-fb-variant="flash16" aria-pressed="true">16K</button>
-        <button type="button" class="viz-btn" data-fb-variant="flash32" aria-pressed="false">32K</button>
+      <div role="tablist" aria-label="Mavera-FLASH-9B measured views" style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+        <button type="button" role="tab" class="viz-btn" data-fb-tab="speed" aria-selected="true" aria-pressed="true">Throughput &amp; Domains (n=42)</button>
+        <button type="button" role="tab" class="viz-btn" data-fb-tab="limits" aria-selected="false" aria-pressed="false">Context &amp; Concurrency</button>
+        <button type="button" role="tab" class="viz-btn" data-fb-tab="active" aria-selected="false" aria-pressed="false">Active Eval (N=6,607)</button>
+        <button type="button" role="tab" class="viz-btn" data-fb-tab="modes" aria-selected="false" aria-pressed="false">Reproducibility Modes</button>
       </div>
     </div>
 
-    <div data-fb-panel style="min-height:240px;">
-      <p style="font-family:var(--font-mono); font-size:0.78rem; color:var(--fg-muted);">
-        Reported overall speedup (A100-80GB, BF16, vLLM 0.35.0, n=42): FLASH 16K = 1.729× [1.592, 1.895] (81.30 → 139.26 tok/s); FLASH 32K = 1.700× [1.565, 1.861]. Batch-invariant mode: 360/360 exact (1.644× vs BI-AR).
+    <div data-fb-panel style="min-height:260px;">
+      <p style="font-family:var(--font-mono); font-size:0.78rem; color:var(--fg-muted); line-height:1.55;">
+        <strong>Measured summary (static fallback):</strong> Single-request A100-80GB BF16 native vLLM (42 prompts): Mavera-FLASH-9B (16K) achieves 1.729× ratio of summed end-to-end latencies [1.592, 1.895] (81.30 → 139.26 tok/s; 1.706× excluding 4 overlapping prompts); Mavera-FLASH-9B (32K) achieves 1.700× (136.87 tok/s). Long-context in-distribution diagnostic falls to ~1.06× at 4K–8K. Default BF16 matches 535/1,319 GSM8K-TR outputs verbatim; batch-invariant mode matches 360/360 exact (1.644× single-request, 0.74× batched 120).
       </p>
     </div>
   </div>

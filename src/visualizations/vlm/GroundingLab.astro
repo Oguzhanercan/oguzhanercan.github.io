@@ -1,29 +1,71 @@
 ---
 import VisualizationFrame from '@/visualizations/core/VisualizationFrame.astro';
+import vlmBenchmarks from '@/data/benchmarks/mavera-9b-vlm.json';
 
-const id = `viz-vlm-grounding-${Math.random().toString(36).slice(2, 8)}`;
+const id = `viz-vlm-eval-${Math.random().toString(36).slice(2, 8)}`;
+const serialized = JSON.stringify(vlmBenchmarks);
 ---
 
 <VisualizationFrame
   id={id}
-  title="Teacher-Forced Visual Grounding vs. Free-Running Caption Reliability"
-  badge="Reported Measurements · HOLD"
+  title="Mavera-9B-VLM — Audited Benchmarks & Limitations Explorer"
+  badge="Measured Experimental Data"
   layout="wide"
   lang="en"
-  accessibleDescription="Interactive explorer of reported V3.1 Main-100 measurements: teacher-forced grounding gap rose from 1.209 to 1.851 nats per token on 40 sealed photos while useful captions moved only from 8 to 10 (p=0.727) and material errors stayed at 25/40; also includes matched fixed subsets and full/pending release benchmark status."
+  caption="Controlled matched-protocol evaluations (256×256 image inputs, 4-bit language-model weights, greedy decoding, 12-token initial budget with documented CV-Bench retry policy) — not official leaderboard scores. No combined aggregate score is computed."
+  accessibleDescription="Interactive benchmark explorer for Mavera-9B-VLM versus matched Qwen3.5-9B across Visual QA (CV-Bench, VQAv2-TR screened, GQA subset), Spatial Reasoning and Hallucination (POPE screened, Natural Spatial pairs), Caption Reliability audits (40-image sealed and 100-image Mavera-only), and a separate caveated Turkish COCO recognition diagnostic, plus an expandable detailed table with contamination disclosures."
 >
-  <div data-grounding-lab data-data-url="/visualization-data/vlm-benchmarks.json">
-    <div role="tablist" aria-label="VLM evaluation views" style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.85rem;">
-      <button type="button" role="tab" class="viz-btn viz-btn--accent" data-gl-tab="audit" aria-selected="true" aria-pressed="true">40-Photo Grounding vs. Captions</button>
-      <button type="button" role="tab" class="viz-btn" data-gl-tab="subsets" aria-selected="false" aria-pressed="false">Matched Fixed Subsets</button>
-      <button type="button" role="tab" class="viz-btn" data-gl-tab="release" aria-selected="false" aria-pressed="false">Full &amp; Pending Suites (HOLD)</button>
+  <div data-grounding-lab>
+    <script type="application/json" data-gl-json set:html={serialized} />
+
+    <div role="tablist" aria-label="Mavera-9B-VLM evaluation categories" style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.85rem;">
+      <button type="button" role="tab" class="viz-btn" data-gl-tab="vqa" aria-selected="true" aria-pressed="true">Visual QA</button>
+      <button type="button" role="tab" class="viz-btn" data-gl-tab="spatial" aria-selected="false" aria-pressed="false">Spatial &amp; Hallucination</button>
+      <button type="button" role="tab" class="viz-btn" data-gl-tab="captions" aria-selected="false" aria-pressed="false">Caption Reliability</button>
+      <button type="button" role="tab" class="viz-btn" data-gl-tab="recognition" aria-selected="false" aria-pressed="false">Recognition Diagnostic</button>
     </div>
 
-    <div data-gl-panel style="min-height:220px;">
-      <p style="font-family:var(--font-mono); font-size:0.78rem; color:var(--fg-muted);">
-        Same 40 photos: grounding gap increased 1.209 → 1.851 nats/token (95% CI [1.389, 2.344]), useful captions moved 8/40 → 10/40 (p=0.727; Qwen matched 31/40), material errors remained 25/40. Full CV-Bench (2,638): 48.86% (Qwen cap correction pending). Release decision: HOLD.
+    <div data-gl-panel style="min-height:245px;">
+      <p style="font-family:var(--font-mono); font-size:0.78rem; color:var(--fg-muted); line-height:1.55;">
+        <strong>Audited summary (static fallback):</strong> Matched 256×256, 4-bit LLM, greedy protocol — CV-Bench official (2,638): Mavera-9B-VLM 48.86% vs Qwen3.5-9B 78.67%* (cap-corrected lower bound); POPE screened (8,388): 79.26% vs 86.50% (F1 75.44% vs 85.21%); VQAv2-TR screened (2,196): 62.16% vs 80.92% (consensus 66.53% vs 85.94%); GQA subset (1,500): 36.53% vs 65.00%; Natural spatial (388 pairs): 52.32% vs 57.22%. Sealed 40-image caption audit (model-assisted, source-blind): 10/40 useful vs 31/40 matched Qwen, 25/40 material errors.
       </p>
     </div>
+
+    <details class="sci-experiment" style="margin-top:0.95rem; margin-bottom:0;">
+      <summary>Detailed audited benchmark table &amp; overlap disclosure (9 rows)</summary>
+      <div class="sci-experiment__body">
+        <p style="margin:0 0 0.75rem; font-size:0.84rem; color:var(--fg-muted);">
+          <strong>Protocol:</strong> {vlmBenchmarks.common_protocol}
+        </p>
+        <div class="table-wrap" style="margin-block:0 0.85rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>Benchmark</th>
+                <th class="num">Scope</th>
+                <th class="num">Mavera-9B-VLM (%)</th>
+                <th class="num">Qwen3.5-9B (%)</th>
+                <th>Protocol Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {vlmBenchmarks.detailed_table.map((row) => (
+                <tr>
+                  <td><strong>{row.benchmark}</strong></td>
+                  <td class="num">{row.scope}</td>
+                  <td class="num">{row.mavera}</td>
+                  <td class="num">{row.qwen}</td>
+                  <td style="font-size:0.8rem; color:var(--fg-muted);">{row.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p style="margin:0; font-family:var(--font-mono); font-size:0.74rem; color:var(--fg-muted); line-height:1.55;">
+          <strong>Overlap disclosure:</strong> {vlmBenchmarks.contamination_disclosure.summary}
+        </p>
+      </div>
+    </details>
   </div>
 </VisualizationFrame>
 
