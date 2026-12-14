@@ -1,0 +1,79 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { isVisibleEntry } from '@/lib/data';
+
+const items = (await getCollection('research'))
+  .filter((entry) => isVisibleEntry(entry.data))
+  .sort((a, b) => a.data.order - b.data.order || b.data.year - a.data.year);
+---
+
+<BaseLayout
+  title="Research"
+  description="Selected research projects, preprints, and open-source implementations by Oğuzhan Ercan."
+>
+  <div class="shell">
+    <header class="page-head">
+      <p class="page-kicker">Archive / Research</p>
+      <h1 class="page-title">Research</h1>
+      <p class="page-lead">
+        Preprints, technical systems, and open-source implementations in representation learning,
+        vision architectures, generative modeling, and efficient inference.
+      </p>
+    </header>
+
+    <section class="section">
+      <ul class="index-list">
+        {items.map((item) => (
+          <li class="index-row">
+            <span class="index-date">{item.data.year}</span>
+            <div class="index-body">
+              <h2 class="index-title">
+                <a href={`/research/${item.id}/`}>{item.data.title}</a>
+                {item.data.status && <span class="status-tag">{item.data.status}</span>}
+                {item.data.draft && <span class="status-tag status-tag--draft">Draft</span>}
+              </h2>
+              {item.data.area && <p class="index-meta">{item.data.area}</p>}
+              <p class="index-desc">{item.data.description}</p>
+
+              {item.data.figure && (
+                <div class="research-thumb">
+                  <img
+                    src={item.data.figure}
+                    alt={item.data.figureAlt ?? item.data.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              )}
+
+              <div class="action-strip">
+                <a href={`/research/${item.id}/`}>Project Details</a>
+                {item.data.articleSlug && <a href={`/writing/${item.data.articleSlug}/`}>Article</a>}
+                {item.data.links?.paper && (
+                  <a href={item.data.links.paper} rel="noopener noreferrer">Paper</a>
+                )}
+                {item.data.links?.pdf && (
+                  <a href={item.data.links.pdf} rel="noopener noreferrer">PDF</a>
+                )}
+                {item.data.links?.model && (
+                  <a href={item.data.links.model} rel="noopener noreferrer">Model</a>
+                )}
+                {item.data.links?.huggingface && (
+                  <a href={item.data.links.huggingface} rel="noopener noreferrer">Hugging Face</a>
+                )}
+                {item.data.links?.code && (
+                  <a href={item.data.links.code} rel="noopener noreferrer">Code</a>
+                )}
+                {item.data.links?.report && (
+                  <a href={item.data.links.report} rel="noopener noreferrer">Repository / Report</a>
+                )}
+                {item.data.links?.demo && <a href={item.data.links.demo}>Slides / Demo</a>}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>

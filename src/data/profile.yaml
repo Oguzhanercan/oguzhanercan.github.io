@@ -1,0 +1,55 @@
+name: Oğuzhan Ercan
+displayName: OĞUZHAN ERCAN
+headline: AI Researcher & Machine Learning Engineer
+location: Istanbul, Türkiye
+
+shortBio: >
+  AI researcher and machine learning engineer working on foundation models,
+  representation learning, multimodal vision-language architectures, generative
+  modeling, and efficient inference.
+
+bio: |
+  I am an AI researcher and machine learning engineer based in Istanbul. My work
+  focuses on representation learning, computer vision, diffusion and flow-based
+  generative models, multimodal large language models, and efficient inference.
+
+  I am particularly interested in understanding how neural networks structure
+  their internal latent spaces—from patch-grid geometry in Vision Transformers to
+  cross-modal alignment and low-latency autoregressive decoding.
+
+research_interests:
+  - Foundation Models
+  - Representation Learning
+  - Multimodal Learning
+  - Diffusion & Flow Models
+  - Efficient Inference
+
+links:
+  github: https://github.com/Oguzhanercan
+  scholar: https://scholar.google.com/citations?user=fwhjZlYAAAAJ
+  huggingface: https://huggingface.co/oguzhanercan
+  linkedin: https://www.linkedin.com/in/oguzhanercancs
+  x: https://x.com/oguzhannercan
+  # To enable a direct CV link, place your PDF at public/documents/cv.pdf and uncomment below:
+  # cv: /documents/cv.pdf
+
+background:
+  - period: Current
+    role: Data Science / AI Manager & Applied ML Researcher
+    organization: Akbank
+    location: Istanbul
+    note: Applied machine learning research and production AI systems.
+  - period: Previous
+    role: Machine Learning Researcher
+    organization: TÜBİTAK BİLGEM
+    location: Türkiye
+    note: Research in machine learning, vision, and language modeling.
+  - period: Previous
+    role: Computer Vision Researcher
+    organization: Syntonym
+    location: Istanbul
+    note: Generative computer vision and privacy-preserving visual models.
+  - period: 2018–2023
+    role: B.Sc. in Computer Engineering
+    organization: Yıldız Technical University
+    location: Istanbul

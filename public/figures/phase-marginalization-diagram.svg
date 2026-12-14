@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 246" role="img" aria-labelledby="pm-title pm-desc">
+  <title id="pm-title">Phase Marginalization across K=4 Patch-Grid Offsets</title>
+  <desc id="pm-desc">Schematic diagram showing an input image evaluated under four sub-patch grid offsets, inverse-aligned back to native coordinates, and marginalized into a phase-stable dense prediction.</desc>
+  <rect width="820" height="246" fill="#F8F7F3"/>
+
+  <!-- Left panel: Input image with semantic boundary -->
+  <g transform="translate(24, 34)">
+    <text x="0" y="-12" font-family="IBM Plex Mono, monospace" font-size="11" fill="#4E4C46">INPUT IMAGE x</text>
+    <rect x="0" y="0" width="144" height="144" fill="#ECE9E2" stroke="#161614" stroke-width="1.5"/>
+    <path d="M 40 124 C 36 74, 66 34, 104 24 C 124 48, 120 100, 90 128 Z" fill="#D9D3C7" stroke="#8B1E24" stroke-width="2"/>
+    <g stroke="#161614" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="3 2">
+      <line x1="36" y1="0" x2="36" y2="144"/>
+      <line x1="72" y1="0" x2="72" y2="144"/>
+      <line x1="108" y1="0" x2="108" y2="144"/>
+      <line x1="0" y1="36" x2="144" y2="36"/>
+      <line x1="0" y1="72" x2="144" y2="72"/>
+      <line x1="0" y1="108" x2="144" y2="108"/>
+    </g>
+    <text x="0" y="166" font-family="IBM Plex Mono, monospace" font-size="10" fill="#6E6B64">Fixed grid cuts boundary</text>
+  </g>
+
+  <!-- Arrow 1 -->
+  <g stroke="#161614" stroke-width="1.3" fill="none">
+    <line x1="184" y1="106" x2="226" y2="106"/>
+    <polyline points="220,101 227,106 220,111"/>
+  </g>
+  <text x="205" y="95" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4E4C46">K=4</text>
+
+  <!-- Middle panel: 4 shifted patch phases -->
+  <g transform="translate(242, 34)">
+    <text x="0" y="-12" font-family="IBM Plex Mono, monospace" font-size="11" fill="#4E4C46">STRUCTURED PHASES (K = 4)</text>
+
+    <!-- Phase 1 -->
+    <g transform="translate(0, 0)">
+      <rect x="0" y="0" width="84" height="64" fill="#F2F1ED" stroke="#161614" stroke-width="1.2"/>
+      <g stroke="#1D4E68" stroke-opacity="0.52" stroke-width="0.9">
+        <line x1="28" y1="0" x2="28" y2="64"/><line x1="56" y1="0" x2="56" y2="64"/>
+        <line x1="0" y1="21" x2="84" y2="21"/><line x1="0" y1="42" x2="84" y2="42"/>
+      </g>
+      <circle cx="48" cy="34" r="14" fill="none" stroke="#8B1E24" stroke-width="1.5"/>
+      <text x="42" y="79" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#4E4C46">δ₁=(0, 0)</text>
+    </g>
+
+    <!-- Phase 2 -->
+    <g transform="translate(102, 0)">
+      <rect x="0" y="0" width="84" height="64" fill="#F2F1ED" stroke="#161614" stroke-width="1.2"/>
+      <g stroke="#1D4E68" stroke-opacity="0.52" stroke-width="0.9">
+        <line x1="14" y1="0" x2="14" y2="64"/><line x1="42" y1="0" x2="42" y2="64"/><line x1="70" y1="0" x2="70" y2="64"/>
+        <line x1="0" y1="21" x2="84" y2="21"/><line x1="0" y1="42" x2="84" y2="42"/>
+      </g>
+      <circle cx="48" cy="34" r="14" fill="none" stroke="#8B1E24" stroke-width="1.5"/>
+      <text x="42" y="79" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#4E4C46">δ₂=(P/2, 0)</text>
+    </g>
+
+    <!-- Phase 3 -->
+    <g transform="translate(0, 94)">
+      <rect x="0" y="0" width="84" height="64" fill="#F2F1ED" stroke="#161614" stroke-width="1.2"/>
+      <g stroke="#1D4E68" stroke-opacity="0.52" stroke-width="0.9">
+        <line x1="28" y1="0" x2="28" y2="64"/><line x1="56" y1="0" x2="56" y2="64"/>
+        <line x1="0" y1="11" x2="84" y2="11"/><line x1="0" y1="32" x2="84" y2="32"/><line x1="0" y1="53" x2="84" y2="53"/>
+      </g>
+      <circle cx="48" cy="34" r="14" fill="none" stroke="#8B1E24" stroke-width="1.5"/>
+      <text x="42" y="79" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#4E4C46">δ₃=(0, P/2)</text>
+    </g>
+
+    <!-- Phase 4 -->
+    <g transform="translate(102, 94)">
+      <rect x="0" y="0" width="84" height="64" fill="#F2F1ED" stroke="#161614" stroke-width="1.2"/>
+      <g stroke="#1D4E68" stroke-opacity="0.52" stroke-width="0.9">
+        <line x1="14" y1="0" x2="14" y2="64"/><line x1="42" y1="0" x2="42" y2="64"/><line x1="70" y1="0" x2="70" y2="64"/>
+        <line x1="0" y1="11" x2="84" y2="11"/><line x1="0" y1="32" x2="84" y2="32"/><line x1="0" y1="53" x2="84" y2="53"/>
+      </g>
+      <circle cx="48" cy="34" r="14" fill="none" stroke="#8B1E24" stroke-width="1.5"/>
+      <text x="42" y="79" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#4E4C46">δ₄=(P/2, P/2)</text>
+    </g>
+  </g>
+
+  <!-- Arrow 2 -->
+  <g stroke="#161614" stroke-width="1.3" fill="none">
+    <line x1="448" y1="106" x2="544" y2="106"/>
+    <polyline points="538,101 545,106 538,111"/>
+  </g>
+  <text x="496" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#4E4C46">ViT + T⁻¹(δ)</text>
+  <text x="496" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#8B1E24">1/K ∑ f(T_δ(x))</text>
+
+  <!-- Right panel: Marginalized Output -->
+  <g transform="translate(564, 34)">
+    <text x="0" y="-12" font-family="IBM Plex Mono, monospace" font-size="11" fill="#161614" font-weight="600">MARGINALIZED DENSE OUTPUT ȳ</text>
+    <rect x="0" y="0" width="232" height="144" fill="#F2F1ED" stroke="#161614" stroke-width="1.6"/>
+    <!-- Clean shape pushed right so labels on left never overlap -->
+    <path d="M 118 128 C 114 86, 142 48, 184 40 C 206 62, 202 106, 170 128 Z" fill="#8B1E24" fill-opacity="0.14" stroke="#8B1E24" stroke-width="2.2"/>
+    <path d="M 118 128 C 114 86, 142 48, 184 40 C 206 62, 202 106, 170 128 Z" fill="none" stroke="#1D4E68" stroke-width="1" stroke-dasharray="4 3" transform="translate(2, -2)"/>
+    <text x="12" y="24" font-family="IBM Plex Mono, monospace" font-size="10" fill="#161614">Training-free</text>
+    <text x="12" y="39" font-family="IBM Plex Mono, monospace" font-size="10" fill="#161614">post-hoc</text>
+    <text x="12" y="64" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#8B1E24">Reduced boundary</text>
+    <text x="12" y="77" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#8B1E24">phase variance</text>
+    <text x="0" y="166" font-family="IBM Plex Mono, monospace" font-size="10" fill="#6E6B64">Native coordinates (arXiv:2606.08132)</text>
+  </g>
+</svg>

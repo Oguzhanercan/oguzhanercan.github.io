@@ -1,0 +1,20 @@
+---
+import { getProfile } from '@/lib/data';
+
+const profile = getProfile();
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="shell site-footer__inner">
+    <span>© {year} {profile.name} — {profile.location}</span>
+    <div class="site-footer__links">
+      {profile.links.github && <a href={profile.links.github} rel="noopener noreferrer">GitHub</a>}
+      {profile.links.scholar && <a href={profile.links.scholar} rel="noopener noreferrer">Scholar</a>}
+      {profile.links.huggingface && <a href={profile.links.huggingface} rel="noopener noreferrer">Hugging Face</a>}
+      {profile.links.linkedin && <a href={profile.links.linkedin} rel="noopener noreferrer">LinkedIn</a>}
+      {profile.links.x && <a href={profile.links.x} rel="noopener noreferrer">X</a>}
+      <a href="/rss.xml">RSS</a>
+    </div>
+  </div>
+</footer>

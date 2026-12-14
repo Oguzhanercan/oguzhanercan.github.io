@@ -1,0 +1,23 @@
+---
+interface Props {
+  type?: 'note' | 'math' | 'theorem' | 'warning' | 'attribution';
+  title?: string;
+}
+
+const { type = 'note', title } = Astro.props;
+
+const defaultTitles: Record<string, string> = {
+  note: 'Araştırma Notu',
+  math: 'Matematiksel Gözlem',
+  theorem: 'Teorem / Özellik',
+  warning: 'Dikkat',
+  attribution: 'Lisans ve Atıf',
+};
+
+const heading = title ?? defaultTitles[type] ?? 'Not';
+---
+
+<aside class={`sci-note sci-note--${type}`} role="note">
+  <div class="sci-note__label">{heading}</div>
+  <div><slot /></div>
+</aside>

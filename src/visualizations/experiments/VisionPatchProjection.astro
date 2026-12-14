@@ -1,0 +1,77 @@
+---
+import VisualizationFrame from '@/visualizations/core/VisualizationFrame.astro';
+
+interface Props {
+  gridSize?: number;
+  figureNumber?: string | number;
+  caption?: string;
+  layout?: 'standard' | 'wide';
+}
+
+const {
+  gridSize = 4,
+  figureNumber,
+  caption = 'Örnek diyagram: Bir görüntünün N×N yamalara ayrılması, doğrusal izdüşüm matrisi W_p ile görsel tokenlara dönüştürülmesi ve bir projektör aracılığıyla dil modeli token dizisine eklenmesi.',
+  layout = 'wide',
+} = Astro.props;
+
+const id = `viz-patch-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<VisualizationFrame
+  id={id}
+  title="Görsel Yama-Token İzdüşüm Diyagramı (Canvas 2D)"
+  figureNumber={figureNumber}
+  caption={caption}
+  layout={layout}
+  badge="Örnek Diyagram · Canvas 2D"
+  accessibleDescription="Etkileşimli görsel yama-token izdüşüm diyagramı: görüntünün yamalara bölünmesini, doğrusal izdüşüm matrisiyle vektörlere çevrilmesini ve dil modeli akışına bağlanmasını gösterir."
+>
+  <div data-patch-viz data-grid-size={String(gridSize)}>
+    <canvas
+      data-patch-canvas
+      style="width:100%; border:1px solid var(--border); background:#F8F7F3; cursor:crosshair;"
+      aria-label="Görsel yama izdüşüm animasyonu"
+    ></canvas>
+
+    <div
+      data-patch-status
+      style="margin-top:0.55rem; font-family:var(--font-mono); font-size:0.75rem; color:var(--fg-muted);"
+    >
+      Yükleniyor…
+    </div>
+
+    <div class="viz-controls" style="margin:0.85rem -1rem -1rem;">
+      <div class="viz-control-group">
+        <button type="button" class="viz-btn viz-btn--accent" data-patch-play aria-pressed="true">Duraklat</button>
+        <button type="button" class="viz-btn" data-patch-reset>Sıfırla</button>
+      </div>
+
+      <label class="viz-control-group">
+        <span>Izgara:</span>
+        <input type="range" min="3" max="6" value={gridSize} class="viz-slider" data-grid-slider style="width:82px;" />
+        <span data-grid-value style="min-width:11ch;">{gridSize}×{gridSize}</span>
+      </label>
+
+      <label class="viz-control-group" style="flex:1; min-width:170px;">
+        <span>Akış:</span>
+        <input type="range" min="0" max="100" value="55" class="viz-slider" data-prog-slider style="flex:1;" />
+        <span data-prog-value style="min-width:3.5ch; text-align:right;">55%</span>
+      </label>
+
+      <label class="viz-control-group">
+        <span>Hız:</span>
+        <select data-patch-speed style="font-family:var(--font-mono); font-size:0.74rem; padding:0.2rem 0.35rem; background:var(--bg-panel); border:1px solid var(--border);">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+        </select>
+      </label>
+    </div>
+  </div>
+</VisualizationFrame>
+
+<script>
+  import { initVisionPatchProjection } from '@/visualizations/experiments/visionPatchProjectionClient';
+  document.querySelectorAll<HTMLElement>('[data-patch-viz]').forEach(initVisionPatchProjection);
+</script>

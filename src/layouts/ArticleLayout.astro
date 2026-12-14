@@ -1,0 +1,188 @@
+---
+import 'katex/dist/katex.min.css';
+import '@/styles/article.css';
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatDate, formatIsoDate } from '@/lib/data';
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  description?: string;
+  date: Date;
+  updated?: Date;
+  lang: 'tr' | 'en';
+  category: string;
+  tags: string[];
+  readingTime: string;
+  draft?: boolean;
+  devOnly?: boolean;
+  attribution?: string;
+  licenseUrl?: string;
+  bibtex?: string;
+  projectSlug?: string;
+}
+
+const {
+  title,
+  subtitle,
+  description,
+  date,
+  updated,
+  lang,
+  category,
+  tags,
+  readingTime,
+  draft = false,
+  devOnly = false,
+  attribution,
+  licenseUrl,
+  bibtex,
+  projectSlug,
+} = Astro.props;
+
+const categoryLabels: Record<string, Record<'tr' | 'en', string>> = {
+  essay: { tr: 'Araştırma Yazısı', en: 'Research Essay' },
+  'technical-note': { tr: 'Teknik Not', en: 'Technical Note' },
+  'experiment-report': { tr: 'Deney Raporu', en: 'Experiment Report' },
+  'research-post': { tr: 'Araştırma Notu', en: 'Research Post' },
+};
+
+const catLabel = categoryLabels[category]?.[lang] ?? category;
+const backLabel = lang === 'tr' ? '← Tüm yazılar' : '← All writing';
+const updatedLabel = lang === 'tr' ? 'Güncelleme' : 'Updated';
+const citeLabel = lang === 'tr' ? 'Atıf (BibTeX)' : 'Cite this article (BibTeX)';
+---
+
+<BaseLayout
+  title={title}
+  description={description ?? subtitle ?? title}
+  lang={lang}
+  ogType="article"
+  publishedTime={formatIsoDate(date)}
+  modifiedTime={updated ? formatIsoDate(updated) : undefined}
+  noindex={draft || devOnly}
+>
+  <article class="article-shell" lang={lang}>
+    <header class="article-header">
+      <div class="article-meta-bar">
+        <a href="/writing/" style="text-decoration:none; color:var(--fg-muted);">{backLabel}</a>
+        <span aria-hidden="true">/</span>
+        <span>{catLabel}</span>
+        <span aria-hidden="true">·</span>
+        <time datetime={formatIsoDate(date)}>{formatDate(date, lang)}</time>
+        {updated && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{updatedLabel}: {formatDate(updated, lang)}</span>
+          </>
+        )}
+        <span aria-hidden="true">·</span>
+        <span>{readingTime}</span>
+        <span aria-hidden="true">·</span>
+        <span>[{lang.toUpperCase()}]</span>
+        {(draft || devOnly) && (
+          <span class="status-tag status-tag--draft">
+            {devOnly ? 'DEV VALIDATION ONLY' : 'DRAFT'}
+          </span>
+        )}
+      </div>
+
+      <h1 class="article-title">{title}</h1>
+      {subtitle && <p class="article-subtitle">{subtitle}</p>}
+
+      {tags.length > 0 && (
+        <div class="article-tags" aria-label="Article tags">
+          {tags.map((tag) => (
+            <span>#{tag}</span>
+          ))}
+        </div>
+      )}
+
+      {projectSlug && (
+        <div class="action-strip" style="margin-top:0.9rem;">
+          <a href={`/research/${projectSlug}/`}>
+            {lang === 'tr' ? 'İlgili araştırma projesi →' : 'Related research project →'}
+          </a>
+        </div>
+      )}
+    </header>
+
+    {(draft || devOnly) && (
+      <div class="sci-note sci-note--warning" style="max-width:var(--article-width); margin-top:0;">
+        <div class="sci-note__label">
+          {devOnly
+            ? 'Geliştirme / Doğrulama Taslağı (Yayınlanmaz)'
+            : 'Taslak Makale — Henüz Yayınlanmadı'}
+        </div>
+        <p>
+          {devOnly
+            ? 'Bu sayfa yalnızca bilimsel yazı, LaTeX ve etkileşimli görselleştirme altyapısını test etmek amacıyla geliştirme ortamında üretilir; üretim derlemesine ve herkese açık arşive dahil edilmez.'
+            : 'Bu makale taslak aşamasındadır (draft: true). Nihai deney sonuçları, lisans/isimlendirme kontrolleri ve doğrulamalar tamamlanmadan herkese açık arşive alınmaz.'}
+        </p>
+      </div>
+    )}
+
+    <div class="prose">
+      <slot />
+    </div>
+
+    {attribution && (
+      <aside class="attribution-box" style="max-width:var(--article-width); margin-top:2.5rem;">
+        <strong>{lang === 'tr' ? 'Lisans ve Atıf Bildirimi' : 'Attribution & License'}</strong>
+        <p style="margin:0.35rem 0 0;">
+          {attribution}
+          {licenseUrl && (
+            <>
+              {' '}
+              <a href={licenseUrl} rel="noopener noreferrer">{licenseUrl}</a>
+            </>
+          )}
+        </p>
+      </aside>
+    )}
+
+    {bibtex && (
+      <section style="max-width:var(--article-width); margin-top:2.4rem; padding-top:1.4rem; border-top:1px solid var(--border);">
+        <details class="disclosure" open>
+          <summary>{citeLabel}</summary>
+          <div class="bibtex-block">
+            <pre><code>{bibtex.trim()}</code></pre>
+          </div>
+        </details>
+      </section>
+    )}
+  </article>
+
+  <!-- Progressive enhancement: copy buttons on fenced code blocks (articles work 100% without JS) -->
+  <script>
+    document.querySelectorAll('.prose pre').forEach((pre) => {
+      if (pre.closest('.code-wrapper')) return;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'code-wrapper';
+      const bar = document.createElement('div');
+      bar.className = 'code-wrapper__bar';
+      const lang = pre.getAttribute('data-language') || 'code';
+      const label = document.createElement('span');
+      label.textContent = lang;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'code-copy-btn';
+      btn.textContent = 'Copy';
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(pre.textContent || '');
+          btn.textContent = 'Copied';
+          setTimeout(() => {
+            btn.textContent = 'Copy';
+          }, 1600);
+        } catch {
+          btn.textContent = 'Error';
+        }
+      });
+      bar.append(label, btn);
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.append(bar, pre);
+    });
+  </script>
+</BaseLayout>

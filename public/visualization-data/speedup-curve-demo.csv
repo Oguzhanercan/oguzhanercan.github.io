@@ -1,0 +1,16 @@
+series,x,y
+K=2 (Taslak Uzunluğu),0.4,1.56
+K=2 (Taslak Uzunluğu),0.6,1.96
+K=2 (Taslak Uzunluğu),0.75,2.31
+K=2 (Taslak Uzunluğu),0.85,2.57
+K=2 (Taslak Uzunluğu),0.95,2.85
+K=4 (Taslak Uzunluğu),0.4,1.65
+K=4 (Taslak Uzunluğu),0.6,2.31
+K=4 (Taslak Uzunluğu),0.75,3.05
+K=4 (Taslak Uzunluğu),0.85,3.71
+K=4 (Taslak Uzunluğu),0.95,4.52
+K=6 (Taslak Uzunluğu),0.4,1.66
+K=6 (Taslak Uzunluğu),0.6,2.43
+K=6 (Taslak Uzunluğu),0.75,3.47
+K=6 (Taslak Uzunluğu),0.85,4.53
+K=6 (Taslak Uzunluğu),0.95,6.03

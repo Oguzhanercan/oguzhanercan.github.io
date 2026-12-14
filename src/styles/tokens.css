@@ -1,0 +1,52 @@
+:root {
+  /* Core archival paper & editorial ink palette */
+  --bg: #F2F1ED;
+  --bg-elevated: #E8E5DD;
+  --bg-panel: #F8F7F3;
+  --bg-code: #ECE9E2;
+
+  --fg: #161614;
+  --fg-muted: #4E4C46;
+  --fg-subtle: #6E6B64;
+
+  /* Restrained single editorial accent: deep oxblood burgundy */
+  --accent: #8B1E24;
+  --accent-hover: #641318;
+  --accent-soft: rgba(139, 30, 36, 0.08);
+  --accent-border: rgba(139, 30, 36, 0.28);
+
+  /* Scientific visualization companion series tones */
+  --sci-cobalt: #1D4E68;
+  --sci-sage: #2D5E4A;
+  --sci-ochre: #9A6324;
+
+  /* Structural Swiss rules */
+  --border: #D2CEC4;
+  --border-subtle: #E1DDD4;
+  --border-strong: #161614;
+
+  /* Typography stacks (local @fontsource with full Turkish latin-ext) */
+  --font-display: 'Space Grotesk Variable', 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Layout measures */
+  --container-width: 1000px;
+  --article-width: 720px;
+  --wide-width: 980px;
+  --index-col: 124px;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

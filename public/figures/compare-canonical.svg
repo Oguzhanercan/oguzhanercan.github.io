@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240">
+  <rect width="640" height="240" fill="#ECE9E2"/>
+  <g stroke="#B8B3A8" stroke-width="1">
+    <line x1="80" y1="0" x2="80" y2="240"/><line x1="160" y1="0" x2="160" y2="240"/>
+    <line x1="240" y1="0" x2="240" y2="240"/><line x1="320" y1="0" x2="320" y2="240"/>
+    <line x1="400" y1="0" x2="400" y2="240"/><line x1="480" y1="0" x2="480" y2="240"/>
+    <line x1="560" y1="0" x2="560" y2="240"/>
+    <line x1="0" y1="60" x2="640" y2="60"/><line x1="0" y1="120" x2="640" y2="120"/><line x1="0" y1="180" x2="640" y2="180"/>
+  </g>
+  <!-- Blocky patch-aligned staircase silhouette -->
+  <path d="M 160 180 L 160 120 L 240 120 L 240 60 L 400 60 L 400 120 L 480 120 L 480 180 Z" fill="#8B1E24" fill-opacity="0.22" stroke="#8B1E24" stroke-width="2.2"/>
+  <text x="20" y="220" font-family="IBM Plex Mono, monospace" font-size="12" fill="#4E4C46">Şematik: Sabit tek yama ızgarası sınır merdivenlenmesi</text>
+</svg>

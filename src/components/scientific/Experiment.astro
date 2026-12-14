@@ -1,0 +1,21 @@
+---
+interface Props {
+  title: string;
+  open?: boolean;
+  meta?: string;
+}
+
+const { title, open = false, meta } = Astro.props;
+---
+
+<details class="sci-experiment" open={open}>
+  <summary>
+    <span>
+      {title}
+      {meta && <span style="color:var(--fg-subtle); font-weight:400; margin-left:0.5rem;">({meta})</span>}
+    </span>
+  </summary>
+  <div class="sci-experiment__body">
+    <slot />
+  </div>
+</details>

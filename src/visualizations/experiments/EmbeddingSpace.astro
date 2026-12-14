@@ -1,0 +1,108 @@
+---
+import VisualizationFrame from '@/visualizations/core/VisualizationFrame.astro';
+
+interface Props {
+  dimensions?: number;
+  interactive?: boolean;
+  initialAlign?: number;
+  dataUrl?: string;
+  figureNumber?: string | number;
+  caption?: string;
+  layout?: 'standard' | 'wide';
+}
+
+const {
+  dimensions = 3,
+  interactive = true,
+  initialAlign = 0.25,
+  dataUrl = '/visualization-data/embedding-clusters-demo.json',
+  figureNumber,
+  caption = 'Örnek sentetik veri: Görsel temsil kümesi (koyu mavi) ile dilsel temsil kümesinin (bordo) bir izdüşüm dönüşümü altında ortak anlamsal uzayda hizalanması. Fare ile döndürebilir veya hizalama sürgüsünü kullanabilirsiniz.',
+  layout = 'wide',
+} = Astro.props;
+
+const id = `viz-embedding-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<VisualizationFrame
+  id={id}
+  title={`${dimensions}B Çapraz-Modal Temsil Uzayı Hizalaması (Three.js)`}
+  figureNumber={figureNumber}
+  caption={caption}
+  layout={layout}
+  badge="Örnek Sentetik Veri · WebGL"
+  accessibleDescription="Etkileşimli üç boyutlu gömme uzayı: görsel ve dilsel temsil kümelerinin bir hizalama parametresi değiştikçe ortak uzaya yaklaşmasını gösterir."
+>
+  <div
+    data-embedding-viz
+    data-data-url={dataUrl}
+    data-initial-align={String(initialAlign)}
+    data-interactive={String(interactive)}
+  >
+    <div style="display:flex; flex-wrap:wrap; gap:0.5rem 1.25rem; margin-bottom:0.65rem; font-family:var(--font-mono); font-size:0.75rem; color:var(--fg-muted);">
+      <span><span style="display:inline-block; width:9px; height:9px; background:#1D4E68; margin-right:5px;"></span>Görsel Küme (z_v)</span>
+      <span><span style="display:inline-block; width:9px; height:9px; background:#8B1E24; margin-right:5px;"></span>Dilsel Küme (z_t)</span>
+      <span><span style="display:inline-block; width:14px; height:1px; background:#6E6B64; vertical-align:middle; margin-right:5px;"></span>Eşleşen çift vektörü</span>
+    </div>
+
+    <div
+      data-three-stage
+      style="width:100%; height:380px; border:1px solid var(--border); background:#F8F7F3; cursor:grab; touch-action:none;"
+      aria-label="3B temsil uzayı etkileşimli tuval"
+    >
+      <div style="display:grid; place-items:center; height:100%; font-family:var(--font-mono); font-size:0.78rem; color:var(--fg-subtle);">
+        3B sahne yükleniyor…
+      </div>
+    </div>
+
+    <div
+      data-cluster-readout
+      style="margin-top:0.55rem; font-family:var(--font-mono); font-size:0.75rem; color:var(--fg-muted);"
+    >
+      Hizalama α = 0.25
+    </div>
+
+    {interactive && (
+      <div class="viz-controls" style="margin:0.85rem -1rem -1rem;">
+        <div class="viz-control-group">
+          <button type="button" class="viz-btn viz-btn--accent" data-play-btn aria-pressed="true">Duraklat</button>
+          <button type="button" class="viz-btn" data-reset-btn>Sıfırla</button>
+        </div>
+
+        <label class="viz-control-group" style="flex:1; min-width:200px;">
+          <span>Hizalama α:</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={Math.round(initialAlign * 100)}
+            class="viz-slider"
+            data-align-slider
+            style="flex:1;"
+          />
+          <span data-align-value style="min-width:3.2ch; text-align:right;">{Math.round(initialAlign * 100)}%</span>
+        </label>
+
+        <label class="viz-control-group">
+          <span>Hız:</span>
+          <select data-speed-select style="font-family:var(--font-mono); font-size:0.74rem; padding:0.2rem 0.35rem; background:var(--bg-panel); border:1px solid var(--border);">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+
+        <div class="viz-control-group">
+          <button type="button" class="viz-btn" data-cam-preset="iso">İzometrik</button>
+          <button type="button" class="viz-btn" data-cam-preset="front">Ön</button>
+          <button type="button" class="viz-btn" data-cam-preset="top">Üst</button>
+        </div>
+      </div>
+    )}
+  </div>
+</VisualizationFrame>
+
+<script>
+  import { initEmbeddingSpace } from '@/visualizations/experiments/embeddingSpaceClient';
+  document.querySelectorAll<HTMLElement>('[data-embedding-viz]').forEach(initEmbeddingSpace);
+</script>

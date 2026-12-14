@@ -1,0 +1,23 @@
+title: "Vision Transformers & Low-Precision FP8 Training"
+shortTitle: "Vision Transformers & FP8"
+description: >
+  Clean from-scratch implementations of Vision Transformer variants, MLP-Mixer,
+  training recipes, and 8-bit floating-point (FP8) Vision Transformer training
+  experiments.
+summary: |
+  Reference PyTorch implementations exploring Vision Transformer architectural
+  components, training dynamics, and low-precision FP8 arithmetic for efficient
+  vision backbone training.
+area: "Vision Architectures & Efficient Training"
+status: active
+date: 2024-09-01
+year: 2024
+featured: true
+draft: false
+order: 30
+links:
+  code: "https://github.com/Oguzhanercan/fp8-vit-training"
+  report: "https://github.com/Oguzhanercan/Vision-Transformers"
+highlights:
+  - "FP8 Vision Transformer training code (fp8-vit-training)."
+  - "Modular Vision Transformer architectures and training strategies (Vision-Transformers)."

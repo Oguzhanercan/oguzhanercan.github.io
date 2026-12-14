@@ -1,0 +1,45 @@
+---
+interface Column {
+  key: string;
+  label: string;
+  numeric?: boolean;
+}
+
+interface Props {
+  caption?: string;
+  columns: Column[];
+  rows: Array<Record<string, string | number | boolean>>;
+  note?: string;
+}
+
+const { caption, columns, rows, note } = Astro.props;
+---
+
+<figure class="sci-figure">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          {columns.map((col) => (
+            <th class={col.numeric ? 'num' : undefined}>{col.label}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr class={row._highlight ? 'row-highlight' : undefined}>
+            {columns.map((col) => (
+              <td class={col.numeric ? 'num' : undefined}>{String(row[col.key] ?? '—')}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  {(caption || note) && (
+    <figcaption class="sci-figure__caption">
+      {caption && <span>{caption}</span>}
+      {note && <span style="display:block; margin-top:0.25rem; color:var(--fg-subtle);">{note}</span>}
+    </figcaption>
+  )}
+</figure>

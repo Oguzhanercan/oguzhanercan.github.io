@@ -1,0 +1,69 @@
+---
+interface Props {
+  beforeSrc: string;
+  afterSrc: string;
+  beforeLabel?: string;
+  afterLabel?: string;
+  alt?: string;
+  caption?: string;
+}
+
+const {
+  beforeSrc,
+  afterSrc,
+  beforeLabel = 'Önce',
+  afterLabel = 'Sonra',
+  alt = 'Side-by-side comparison',
+  caption,
+} = Astro.props;
+---
+
+<figure class="sci-figure" data-image-compare>
+  <div class="sci-figure__frame" style="padding:0.75rem;">
+    <div data-compare-stage style="position:relative; overflow:hidden; border:1px solid var(--border-subtle);">
+      <img src={afterSrc} alt={`${alt} (${afterLabel})`} style="width:100%; display:block;" loading="lazy" />
+      <div data-compare-overlay style="position:absolute; inset:0; width:50%; overflow:hidden; border-right:2px solid var(--accent);">
+        <img src={beforeSrc} alt={`${alt} (${beforeLabel})`} style="width:100%; max-width:none; height:100%; object-fit:cover; display:block;" loading="lazy" />
+      </div>
+      <span style="position:absolute; top:0.5rem; left:0.5rem; background:rgba(22,22,20,0.82); color:#F2F1ED; font-family:var(--font-mono); font-size:0.7rem; padding:0.15rem 0.45rem;">{beforeLabel}</span>
+      <span style="position:absolute; top:0.5rem; right:0.5rem; background:rgba(139,30,36,0.9); color:#FAF9F6; font-family:var(--font-mono); font-size:0.7rem; padding:0.15rem 0.45rem;">{afterLabel}</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:0.75rem; margin-top:0.65rem; font-family:var(--font-mono); font-size:0.74rem; color:var(--fg-muted);">
+      <span>{beforeLabel}</span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        value="50"
+        aria-label="Karşılaştırma bölme konumu"
+        class="viz-slider"
+        data-compare-range
+        style="flex:1;"
+      />
+      <span>{afterLabel}</span>
+    </div>
+  </div>
+  {caption && <figcaption class="sci-figure__caption">{caption}</figcaption>}
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-image-compare]').forEach((root) => {
+    const range = root.querySelector<HTMLInputElement>('[data-compare-range]');
+    const overlay = root.querySelector<HTMLElement>('[data-compare-overlay]');
+    const overlayImg = overlay?.querySelector<HTMLImageElement>('img');
+    const stage = root.querySelector<HTMLElement>('[data-compare-stage]');
+    if (!range || !overlay || !overlayImg || !stage) return;
+
+    const syncWidth = () => {
+      overlayImg.style.width = `${stage.clientWidth}px`;
+    };
+    const update = () => {
+      overlay.style.width = `${range.value}%`;
+    };
+
+    syncWidth();
+    update();
+    range.addEventListener('input', update);
+    new ResizeObserver(syncWidth).observe(stage);
+  });
+</script>

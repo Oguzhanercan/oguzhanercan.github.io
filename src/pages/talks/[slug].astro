@@ -1,0 +1,143 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatDate, isVisibleEntry } from '@/lib/data';
+
+export async function getStaticPaths() {
+  const entries = (await getCollection('talks')).filter((entry) => isVisibleEntry(entry.data));
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { data } = entry;
+---
+
+<BaseLayout
+  title={data.title}
+  description={data.description}
+>
+  <div class="shell">
+    <header class="page-head">
+      <p class="page-kicker">
+        <a href="/talks/" style="color:var(--fg-muted); text-decoration:none;">← Talks &amp; Presentations</a>
+      </p>
+      <h1 class="page-title">{data.title}</h1>
+      {data.subtitle && <p class="page-lead">{data.subtitle}</p>}
+
+      <div class="index-meta" style="margin-top:1rem;">
+        <span>{data.event ?? 'Presentation'}</span>
+        {data.context && <> · <span>{data.context}</span></>}
+        <> · <span>Published {formatDate(data.date, 'en')}</span></>
+        {data.updated && <> · <span>Updated {formatDate(data.updated, 'en')}</span></>}
+        {data.slideCount && <> · <span>{data.slideCount} slides</span></>}
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:1.35rem;">
+        {data.downloadFile && (
+          <a class="btn btn--accent" href={data.downloadFile} download>
+            {data.downloadLabel ?? 'Download Original File'}
+          </a>
+        )}
+        {data.file && (
+          <a class="btn" href={data.file} target="_blank" rel="noopener noreferrer">
+            Open Fullscreen
+          </a>
+        )}
+        {data.externalUrl && (
+          <a class="btn" href={data.externalUrl} rel="noopener noreferrer">
+            External Slides
+          </a>
+        )}
+        {data.videoUrl && (
+          <a class="btn btn--subtle" href={data.videoUrl} rel="noopener noreferrer">
+            Watch Recording
+          </a>
+        )}
+        {data.articleSlug && (
+          <a class="btn btn--subtle" href={`/writing/${data.articleSlug}/`}>
+            Accompanying Article
+          </a>
+        )}
+      </div>
+    </header>
+
+    {data.file && (data.format === 'pdf' || data.format === 'html') && (
+      <section class="section" aria-label="Embedded presentation viewer">
+        <div class="viewer-shell">
+          <div class="viewer-toolbar">
+            <span>
+              EMBEDDED {data.format.toUpperCase()} VIEWER
+              {data.slideCount ? ` · ${data.slideCount} SLIDES` : ''}
+            </span>
+            <div style="display:flex; gap:0.85rem;">
+              <a href={data.file} target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:none;">
+                New Tab ↗
+              </a>
+              {data.downloadFile && (
+                <a href={data.downloadFile} download style="color:var(--fg); text-decoration:none;">
+                  Download ↓
+                </a>
+              )}
+            </div>
+          </div>
+
+          {data.format === 'pdf' ? (
+            <object
+              data={`${data.file}#view=FitH`}
+              type="application/pdf"
+              class="viewer-frame"
+              aria-label={`PDF presentation viewer: ${data.title}`}
+            >
+              <div style="padding:2rem; color:#F2F1ED; font-family:var(--font-mono); font-size:0.85rem;">
+                Inline PDF rendering is unavailable in this browser.{' '}
+                <a href={data.file} style="color:#F2F1ED;">Download or open the PDF directly</a>.
+              </div>
+            </object>
+          ) : (
+            <iframe
+              src={data.file}
+              title={`Presentation viewer: ${data.title}`}
+              class="viewer-frame"
+              loading="lazy"
+            />
+          )}
+        </div>
+      </section>
+    )}
+
+    <section class="section">
+      <div class="home-bio-grid">
+        <div>
+          <div class="section-head" style="margin-bottom:0.85rem;">
+            <h2 class="section-title">Summary</h2>
+          </div>
+          <p style="font-family:var(--font-serif); font-size:1.05rem; line-height:1.72; margin:0; max-width:60ch;">
+            {data.description}
+          </p>
+        </div>
+
+        {data.topics.length > 0 && (
+          <aside class="home-meta-col">
+            <p class="meta-label">Topics Covered</p>
+            <ul class="interests-list">
+              {data.topics.map((topic) => (
+                <li>{topic}</li>
+              ))}
+            </ul>
+            {data.prerequisites && data.prerequisites.length > 0 && (
+              <div style="margin-top:1.2rem;">
+                <p class="meta-label">Prerequisites</p>
+                <p style="font-family:var(--font-mono); font-size:0.78rem; color:var(--fg-muted); margin:0;">
+                  {data.prerequisites.join(' · ')}
+                </p>
+              </div>
+            )}
+          </aside>
+        )}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

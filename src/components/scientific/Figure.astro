@@ -1,0 +1,26 @@
+---
+interface Props {
+  src?: string;
+  alt?: string;
+  caption?: string;
+  number?: string | number;
+  credit?: string;
+  id?: string;
+  width?: string;
+}
+
+const { src, alt = '', caption, number, credit, id, width } = Astro.props;
+---
+
+<figure class="sci-figure" id={id}>
+  <div class="sci-figure__frame" style={width ? `max-width:${width};` : undefined}>
+    {src ? <img src={src} alt={alt} loading="lazy" decoding="async" /> : <slot />}
+  </div>
+  {(caption || credit) && (
+    <figcaption class="sci-figure__caption">
+      {number && <span class="sci-figure__num">Şekil {number}.</span>}
+      {caption}
+      {credit && <span style="color:var(--fg-subtle);"> ({credit})</span>}
+    </figcaption>
+  )}
+</figure>

@@ -1,0 +1,35 @@
+---
+export interface ReferenceItem {
+  id: string;
+  authors: string;
+  title: string;
+  venue?: string;
+  year: string | number;
+  url?: string;
+}
+
+interface Props {
+  title?: string;
+  items: ReferenceItem[];
+}
+
+const { title = 'Kaynakça', items } = Astro.props;
+---
+
+<section class="sci-references" aria-label={title}>
+  <h2 class="sci-references__title">{title}</h2>
+  <ol>
+    {items.map((ref) => (
+      <li id={`ref-${ref.id}`}>
+        <span>{ref.authors} ({ref.year}). </span>
+        <strong style="font-weight:600; color:var(--fg);">{ref.title}</strong>
+        {ref.venue && <span>. <em>{ref.venue}</em></span>}
+        {ref.url && (
+          <span>
+            . <a href={ref.url} rel="noopener noreferrer">{ref.url}</a>
+          </span>
+        )}
+      </li>
+    ))}
+  </ol>
+</section>

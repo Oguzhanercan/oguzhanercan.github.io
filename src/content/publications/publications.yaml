@@ -1,0 +1,29 @@
+publications:
+  - id: ercan2026phase
+    title: "Phase Marginalization for Patch-Grid Instability in Vision Transformers"
+    authors:
+      - "Oğuzhan Ercan"
+    venue: "arXiv preprint arXiv:2606.08132 (cs.CV, cs.LG)"
+    year: 2026
+    date: "2026-06-06"
+    arxiv: "2606.08132"
+    paperUrl: "https://arxiv.org/abs/2606.08132"
+    pdfUrl: "https://arxiv.org/pdf/2606.08132"
+    projectUrl: "/research/phase-marginalization/"
+    featured: true
+    abstract: >
+      Vision Transformers operate on fixed patch grids, which can introduce
+      phase-dependent instability for dense prediction: changing the patch
+      partition can change the token evidence available to a pixel, especially
+      near boundaries. We formalize patch-grid phase as a nuisance variable and
+      propose Phase Marginalization, a post-hoc marginalization method that
+      evaluates structured patch-grid phases, inverse-aligns dense outputs, and
+      aggregates them in the original image coordinate system.
+    bibtex: |
+      @article{ercan2026phase,
+        title={Phase Marginalization for Patch-Grid Instability in Vision Transformers},
+        author={Ercan, O{\u{g}}uzhan},
+        journal={arXiv preprint arXiv:2606.08132},
+        year={2026},
+        url={https://arxiv.org/abs/2606.08132}
+      }

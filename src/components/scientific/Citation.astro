@@ -1,0 +1,13 @@
+---
+interface Props {
+  id: string;
+  label?: string;
+  title?: string;
+}
+
+const { id, label, title } = Astro.props;
+---
+
+<sup class="sci-cite">
+  <a href={`#ref-${id}`} id={`cite-${id}`} title={title ?? `Reference ${label ?? id}`}>[{label ?? id}]</a>
+</sup>

@@ -1,0 +1,37 @@
+---
+import { getCollection, render } from 'astro:content';
+import ArticleLayout from '@/layouts/ArticleLayout.astro';
+import { estimateReadingTime, isVisibleEntry } from '@/lib/data';
+
+export async function getStaticPaths() {
+  const entries = (await getCollection('articles')).filter((entry) => isVisibleEntry(entry.data));
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const readingTime = estimateReadingTime(entry.body, entry.data.lang);
+---
+
+<ArticleLayout
+  title={entry.data.title}
+  subtitle={entry.data.subtitle}
+  description={entry.data.description}
+  date={entry.data.date}
+  updated={entry.data.updated}
+  lang={entry.data.lang}
+  category={entry.data.category}
+  tags={entry.data.tags}
+  readingTime={readingTime}
+  draft={entry.data.draft}
+  devOnly={entry.data.devOnly}
+  attribution={entry.data.attribution}
+  licenseUrl={entry.data.licenseUrl}
+  bibtex={entry.data.bibtex}
+  projectSlug={entry.data.projectSlug}
+>
+  <Content />
+</ArticleLayout>

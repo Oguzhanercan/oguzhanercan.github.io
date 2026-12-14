@@ -1,0 +1,32 @@
+title: "Diffusion and Flow Models: Control, Optimization, Quality Enhancement and more…"
+subtitle: "Technical survey slides covering stochastic interpolants, DiT architectures, conditioning, and inference optimization."
+date: 2024-05-22
+updated: 2025-01-05
+event: "Research Seminar & Open Technical Slides"
+context: "Originally published on oguzhanercan.github.io (revised through Jan 2025)"
+description: >
+  A 72-slide technical research deck surveying modern diffusion and flow-based
+  generative models: forward/reverse formulations, Diffusion Transformer (DiT)
+  architectures, inpainting and swap models, output control techniques,
+  inference-time optimization, quality enhancement, video generation, and face
+  modeling.
+topics:
+  - Diffusion Models & Stochastic Interpolants
+  - Diffusion Architectures (Emu, Hunyuan-DiT, Lumina-T2X)
+  - Swap & Inpainting Models
+  - Output Control Techniques
+  - Inference-Time Optimization
+  - Quality Enhancement
+  - Video Generation & Face Models
+prerequisites:
+  - Probability & Statistics
+  - Linear Algebra & Calculus
+  - Deep Learning
+  - Differential Equations
+format: html
+file: "/presentations/diffusion-and-flow-models/index.html"
+downloadFile: "/presentations/diffusion-and-flow-models/index.html"
+downloadLabel: "Download self-contained HTML slides (21 MB)"
+slideCount: 72
+featured: true
+draft: false

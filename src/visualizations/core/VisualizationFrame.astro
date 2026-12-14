@@ -1,0 +1,102 @@
+---
+interface Props {
+  id: string;
+  title: string;
+  figureNumber?: string | number;
+  caption?: string;
+  layout?: 'standard' | 'wide';
+  badge?: string;
+  accessibleDescription: string;
+  fallbackImage?: string;
+  fallbackAlt?: string;
+}
+
+const {
+  id,
+  title,
+  figureNumber,
+  caption,
+  layout = 'wide',
+  badge,
+  accessibleDescription,
+  fallbackImage,
+  fallbackAlt,
+} = Astro.props;
+---
+
+<figure
+  class={`viz-frame ${layout === 'wide' ? 'viz-frame--wide' : ''}`}
+  id={id}
+  data-viz-frame={id}
+  aria-label={title}
+>
+  <div class="viz-header">
+    <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+      <span class="viz-header__title">
+        {figureNumber ? `Şekil ${figureNumber} — ${title}` : title}
+      </span>
+      {badge && <span class="viz-header__badge">{badge}</span>}
+    </div>
+    <button
+      type="button"
+      class="viz-btn"
+      data-viz-fullscreen
+      aria-label="Tam ekran geçişi"
+      title="Tam ekran"
+    >
+      Tam Ekran
+    </button>
+  </div>
+
+  <p class="sr-only" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);">
+    {accessibleDescription}
+  </p>
+
+  <div class="viz-stage" data-viz-stage>
+    <slot />
+    <noscript>
+      <div class="viz-fallback">
+        {fallbackImage ? (
+          <img src={fallbackImage} alt={fallbackAlt ?? title} style="margin-bottom:0.75rem;" />
+        ) : null}
+        <p style="margin:0;">{accessibleDescription}</p>
+        <p style="margin:0.4rem 0 0; font-family:var(--font-mono); font-size:0.74rem;">
+          Not: Etkileşimli görselleştirme için JavaScript etkinleştirilmelidir.
+        </p>
+      </div>
+    </noscript>
+  </div>
+
+  <slot name="controls" />
+
+  {caption && (
+    <figcaption class="viz-caption">
+      {figureNumber && <span class="sci-figure__num">Şekil {figureNumber}.</span>}
+      {caption}
+    </figcaption>
+  )}
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-viz-frame]').forEach((frame) => {
+    const fsBtn = frame.querySelector<HTMLButtonElement>('[data-viz-fullscreen]');
+    if (!fsBtn || fsBtn.dataset.bound === 'true') return;
+    fsBtn.dataset.bound = 'true';
+
+    fsBtn.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement === frame) {
+          await document.exitFullscreen();
+        } else {
+          await frame.requestFullscreen();
+        }
+      } catch {
+        // Fullscreen may be unavailable in restricted contexts
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      fsBtn.textContent = document.fullscreenElement === frame ? 'Çıkış' : 'Tam Ekran';
+    });
+  });
+</script>

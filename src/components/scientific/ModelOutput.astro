@@ -1,0 +1,31 @@
+---
+interface Props {
+  model?: string;
+  prompt: string;
+  output: string;
+  meta?: string;
+  note?: string;
+}
+
+const { model = 'Model Output', prompt, output, meta, note } = Astro.props;
+---
+
+<div class="sci-model-output" style="margin-block:1.8rem; border:1px solid var(--border); background:var(--bg-panel); font-family:var(--font-sans);">
+  <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; padding:0.55rem 0.9rem; background:var(--bg-elevated); border-bottom:1px solid var(--border); font-family:var(--font-mono); font-size:0.74rem;">
+    <strong style="color:var(--fg);">{model}</strong>
+    {meta && <span style="color:var(--fg-subtle);">{meta}</span>}
+  </div>
+  <div style="padding:0.9rem 1rem; border-bottom:1px solid var(--border-subtle);">
+    <div style="font-family:var(--font-mono); font-size:0.69rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--fg-subtle); margin-bottom:0.35rem;">Girdi / Prompt</div>
+    <div style="font-size:0.93rem; color:var(--fg-muted); white-space:pre-wrap;">{prompt}</div>
+  </div>
+  <div style="padding:0.9rem 1rem;">
+    <div style="font-family:var(--font-mono); font-size:0.69rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--accent); margin-bottom:0.35rem;">Çıktı</div>
+    <div style="font-size:0.95rem; color:var(--fg); white-space:pre-wrap; line-height:1.6;">{output}</div>
+  </div>
+  {note && (
+    <div style="padding:0.55rem 1rem; border-top:1px solid var(--border-subtle); font-family:var(--font-mono); font-size:0.73rem; color:var(--fg-subtle);">
+      {note}
+    </div>
+  )}
+</div>

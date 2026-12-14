@@ -1,0 +1,145 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatDate, isVisibleEntry } from '@/lib/data';
+
+export async function getStaticPaths() {
+  const entries = (await getCollection('research')).filter((entry) => isVisibleEntry(entry.data));
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { data } = entry;
+---
+
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  noindex={data.draft}
+>
+  <div class="shell">
+    <header class="page-head">
+      <p class="page-kicker">
+        <a href="/research/" style="color:var(--fg-muted); text-decoration:none;">← Research</a>
+        {data.area ? ` / ${data.area}` : ''}
+      </p>
+      <h1 class="page-title">
+        {data.title}
+        {data.draft && <span class="status-tag status-tag--draft">Draft</span>}
+      </h1>
+      <p class="page-lead">{data.description}</p>
+
+      <div class="index-meta" style="margin-top:1rem;">
+        <span>Status: {data.status}</span>
+        {data.date && <> · <span>Date: {formatDate(data.date, 'en')}</span></>}
+        {data.collaborators && data.collaborators.length > 0 && (
+          <> · <span>Collaborators: {data.collaborators.join(', ')}</span></>
+        )}
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:1.35rem;">
+        {data.articleSlug && (
+          <a class="btn btn--accent" href={`/writing/${data.articleSlug}/`}>Read Article</a>
+        )}
+        {data.links?.paper && (
+          <a class="btn btn--accent" href={data.links.paper} rel="noopener noreferrer">Paper (arXiv)</a>
+        )}
+        {data.links?.pdf && (
+          <a class="btn" href={data.links.pdf} rel="noopener noreferrer">PDF</a>
+        )}
+        {data.links?.code && (
+          <a class="btn" href={data.links.code} rel="noopener noreferrer">Code</a>
+        )}
+        {data.links?.model && (
+          <a class="btn" href={data.links.model} rel="noopener noreferrer">Model Weights</a>
+        )}
+        {data.links?.huggingface && (
+          <a class="btn" href={data.links.huggingface} rel="noopener noreferrer">Hugging Face</a>
+        )}
+        {data.links?.report && (
+          <a class="btn" href={data.links.report} rel="noopener noreferrer">Technical Report</a>
+        )}
+        {data.links?.demo && (
+          <a class="btn btn--subtle" href={data.links.demo}>Slides / Demo</a>
+        )}
+      </div>
+    </header>
+
+    {data.complianceNote && (
+      <div class="attribution-box" style="margin-top:1.75rem;">
+        <strong>Draft Compliance Notice</strong>
+        <p style="margin:0.35rem 0 0;">{data.complianceNote}</p>
+      </div>
+    )}
+
+    {data.figure && (
+      <section class="section">
+        <figure style="margin:0;">
+          <div style="border:1px solid var(--border); background:var(--bg-panel); padding:1rem;">
+            <img src={data.figure} alt={data.figureAlt ?? data.title} style="width:100%; height:auto;" />
+          </div>
+          {data.figureCaption && (
+            <figcaption style="margin-top:0.65rem; font-size:0.88rem; color:var(--fg-muted); max-width:70ch;">
+              {data.figureCaption}
+            </figcaption>
+          )}
+        </figure>
+      </section>
+    )}
+
+    {data.summary && (
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">Overview</h2>
+        </div>
+        <p style="max-width:68ch; font-family:var(--font-serif); font-size:1.08rem; line-height:1.75; margin:0;">
+          {data.summary}
+        </p>
+      </section>
+    )}
+
+    {data.highlights && data.highlights.length > 0 && (
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">Key Points</h2>
+        </div>
+        <ul style="max-width:68ch; padding-left:1.25rem; margin:0; line-height:1.7;">
+          {data.highlights.map((h) => (
+            <li style="margin-bottom:0.45rem;">{h}</li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {(data.attribution || data.attributionTr) && (
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">Attribution &amp; License</h2>
+        </div>
+        <div class="attribution-box" style="margin-top:0;">
+          {data.attribution && <p style="margin:0 0 0.45rem;">{data.attribution}</p>}
+          {data.attributionTr && <p style="margin:0 0 0.45rem;">{data.attributionTr}</p>}
+          {data.licenseUrl && (
+            <p style="margin:0; font-family:var(--font-mono); font-size:0.78rem;">
+              License: <a href={data.licenseUrl} rel="noopener noreferrer">{data.licenseUrl}</a>
+            </p>
+          )}
+        </div>
+      </section>
+    )}
+
+    {data.citation && (
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">Citation (BibTeX)</h2>
+        </div>
+        <div class="bibtex-block" style="margin-top:0;">
+          <pre><code>{data.citation.trim()}</code></pre>
+        </div>
+      </section>
+    )}
+  </div>
+</BaseLayout>
