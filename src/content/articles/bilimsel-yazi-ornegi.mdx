@@ -1,0 +1,210 @@
+---
+title: "Temsil Uzayları, Yama İzdüşümü ve Spekülatif Çözümleme: Altyapı Doğrulama Yazısı"
+subtitle: "Türkçe bilimsel tipografi, KaTeX matematiksel gösterim, bilimsel bileşenler ve Three.js / Canvas / SVG etkileşimli görselleştirmeler için geliştirme doğrulama örneği."
+description: "Yalnızca geliştirme ortamında kullanılan, tüm bilimsel makale ve etkileşimli görselleştirme özelliklerini doğrulayan Türkçe test yazısı."
+date: 2026-12-14
+lang: tr
+category: technical-note
+tags:
+  - representation-learning
+  - multimodal-learning
+  - speculative-decoding
+draft: true
+devOnly: true
+bibtex: |
+  @misc{ercan2026showcase,
+    title={Temsil Uzayları, Yama İzdüşümü ve Spekülatif Çözümleme},
+    author={Ercan, O{\u{g}}uzhan},
+    year={2026},
+    note={Development validation article}
+  }
+---
+
+import Figure from '@/components/scientific/Figure.astro';
+import WideFigure from '@/components/scientific/WideFigure.astro';
+import Aside from '@/components/scientific/Aside.astro';
+import Note from '@/components/scientific/Note.astro';
+import Experiment from '@/components/scientific/Experiment.astro';
+import CodeBlock from '@/components/scientific/CodeBlock.astro';
+import Citation from '@/components/scientific/Citation.astro';
+import References from '@/components/scientific/References.astro';
+import BenchmarkTable from '@/components/scientific/BenchmarkTable.astro';
+import InteractiveChart from '@/components/scientific/InteractiveChart.astro';
+import ModelOutput from '@/components/scientific/ModelOutput.astro';
+import ImageComparison from '@/components/scientific/ImageComparison.astro';
+import EmbeddingSpace from '@/visualizations/EmbeddingSpace.astro';
+import SpeculativeDecoding from '@/visualizations/SpeculativeDecoding.astro';
+import VisionPatchProjection from '@/visualizations/VisionPatchProjection.astro';
+
+## 1. Giriş ve Bilimsel Tipografi
+
+Bu geliştirme yazısı, web sitesinin uzun soluklu Türkçe bilimsel makale altyapısını uçtan uca doğrulamak için hazırlanmıştır. Türkçe karakterler—özellikle **ğ, Ğ, ş, Ş, ı, İ, ö, Ö, ü, Ü, ç, Ç**—hem gövde metninde (*Source Serif 4*), hem başlıklarda (*Space Grotesk*), hem de teknik etiket ve kod bloklarında (*IBM Plex Mono*) tutarlı optik ağırlıkla işlenmelidir[^1].
+
+Bir dil modelinin ya da görsel kodlayıcının iç temsillerini anlamak için yalnızca metin değil; keskin matematiksel gösterim, açıklayıcı diyagramlar ve okuyucunun parametrelerle doğrudan oynayabileceği etkileşimli deneyler gerekir<Citation id="olah2015" label="1" title="Olah (2015)" />.
+
+<Aside label="Tipografi Notu">
+  Makale sütun genişliği <code>720px</code> olarak sabitlenmiştir; böylece satır başına 65–75 karakter aralığı korunurken, geniş diyagramlar ve etkileşimli tuvallar <code>980px</code> kırılma kapsayıcısıyla rahatça nefes alabilir.
+</Aside>
+
+## 2. Matematiksel Gösterim (KaTeX)
+
+Satır içi olasılık gösterimi $p_\theta(x_t \mid x_{<t})$, koşullu beklenti $\E_{z \sim q}[f(z)]$ ve yama fazı ötelemesi $\delta \in \{0, P/2\}^2$ metin akışını bozmadan hizalanır.
+
+Standart otoregresif negatif log-olabilirlik kaybı:
+
+$$
+\mathcal{L}(\theta) = -\sum_{t=1}^{T} \log p_\theta(x_t \mid x_{<t})
+$$
+
+Çok satırlı hizalanmış (*aligned*) türetme, matris gösterimi ve integral örneği:
+
+$$
+\begin{aligned}
+\mathcal{L}_{\text{align}}(z_v, z_t)
+&= -\frac{1}{B} \sum_{i=1}^{B} \log \frac{\exp\!\big(\langle \hat{z}_v^{(i)}, \hat{z}_t^{(i)} \rangle / \tau\big)}{\sum_{j=1}^{B} \exp\!\big(\langle \hat{z}_v^{(i)}, \hat{z}_t^{(j)} \rangle / \tau\big)} \\[6pt]
+W_p &= \begin{bmatrix} w_{11} & w_{12} & \cdots & w_{1d} \\ w_{21} & w_{22} & \cdots & w_{2d} \\ \vdots & \vdots & \ddots & \vdots \\ w_{m1} & w_{m2} & \cdots & w_{md} \end{bmatrix}, \qquad
+\bar{y}(x) = \int_{\Omega} T_{-\delta}\!\big(f(T_{\delta}(x))\big)\, d\mu(\delta)
+\end{aligned}
+$$
+
+<Note type="math" title="Matematiksel Özellik — Dağılım Korunumu">
+  Spekülatif çözümlemede kabul olasılığı $\beta = \min(1, p(x)/q(x))$ ve red durumunda artık dağılım $p'(x) \propto \max(0, p(x) - q(x))$ seçildiğinde, her adımda üretilen marjinal dağılım hedef dağılım $p(x)$ ile birebir özdeştir<Citation id="leviathan2023" label="2" title="Leviathan et al. (2023)" />.
+</Note>
+
+## 3. Etkileşimli 3B Temsil Uzayı (Three.js / WebGL)
+
+Aşağıdaki etkileşimli 3B görselleştirme, yerel JSON dosyasından (`/visualization-data/embedding-clusters-demo.json`) okunan **örnek sentetik** koordinatlarla iki farklı modalite kümesinin (görsel ve dilsel) ortak anlamsal uzayda hizalanmasını gösterir.
+
+<EmbeddingSpace
+  dimensions={3}
+  interactive={true}
+  figureNumber="1"
+/>
+
+## 4. Görsel Yama-Token İzdüşümü (Canvas 2D)
+
+Bir görüntüyü dil modeline girdi olarak verebilmek için görüntüyü $N \times N$ yamalara ayırır, doğrusal izdüşüm matrisi $W_p$ ile vektörleştirir ve görsel token dizisini metin tokenlarının önüne ekleriz:
+
+<VisionPatchProjection
+  gridSize={4}
+  figureNumber="2"
+/>
+
+## 5. Spekülatif Çözümleme Simülatörü ve Veri Grafiği
+
+Taslak uzunluğu $K$ ve kabul olasılığı $\alpha$ değiştikçe adım başına beklenen token sayısı:
+
+$$
+\E[\tau] = \frac{1 - \alpha^{K+1}}{1 - \alpha}
+$$
+
+<SpeculativeDecoding
+  draftLength={4}
+  acceptanceRate={0.75}
+  figureNumber="3"
+/>
+
+Aynı teorik ilişkinin yerel CSV dosyasından (`/visualization-data/speedup-curve-demo.csv`) yüklenen etkileşimli grafik gösterimi:
+
+<InteractiveChart
+  title="Kabul Olasılığına Göre Beklenen Token Sayısı (CSV Verisi)"
+  xLabel="Kabul Olasılığı α"
+  yLabel="Beklenen Token E[τ]"
+  dataUrl="/visualization-data/speedup-curve-demo.csv"
+  illustrative={true}
+  caption="Örnek sentetik CSV verisinden dinamik olarak çizilen teorik E[τ] eğrileri."
+/>
+
+## 6. Bilimsel Bileşen Doğrulaması
+
+<Figure
+  src="/figures/phase-marginalization-diagram.svg"
+  alt="Faz marjinalizasyonu şeması"
+  number="4"
+  caption="SVG bilimsel diyagram bileşeni: Yama-ızgara faz kaymaları ve ters hizalamalı toplulaştırma."
+/>
+
+<ImageComparison
+  beforeSrc="/figures/compare-canonical.svg"
+  afterSrc="/figures/compare-marginalized.svg"
+  beforeLabel="Tek Izgara (K=1)"
+  afterLabel="Faz Marjinalizasyonu (K=4)"
+  alt="Sınır kararlılığı şematik karşılaştırması"
+  caption="Örnek şematik görsel karşılaştırma bileşeni: sürgü ile iki temsil katmanı arasındaki farkı inceleyin."
+/>
+
+<BenchmarkTable
+  caption="Örnek sentetik karşılaştırma tablosu — gerçek bir model ölçümü değildir, yalnızca tablo tipografisini doğrular."
+  note="Not: Tüm değerler teorik/örnek amaçlıdır."
+  columns={[
+    { key: 'method', label: 'Yöntem' },
+    { key: 'k', label: 'Taslak K', numeric: true },
+    { key: 'alpha', label: 'Kabul α', numeric: true },
+    { key: 'expected', label: 'Teorik E[τ]', numeric: true },
+  ]}
+  rows={[
+    { method: 'Standart Otoregresif', k: 0, alpha: '—', expected: '1.00' },
+    { method: 'Spekülatif (K=2)', k: 2, alpha: '0.75', expected: '2.31' },
+    { method: 'Spekülatif (K=4)', k: 4, alpha: '0.75', expected: '3.05', _highlight: true },
+    { method: 'Spekülatif (K=6)', k: 6, alpha: '0.75', expected: '3.47' },
+  ]}
+/>
+
+<ModelOutput
+  model="Örnek Çıktı Bileşeni (Doğrulama)"
+  meta="temperature = 0.0 · sentetik örnek"
+  prompt="Sabit yama ızgarası neden yoğun kestirim görevlerinde sınır kararsızlığına yol açar?"
+  output="Bir pikselin hangi yama tokenına düştüğü, nesne sınırının ızgara çizgilerine göre fazına bağlıdır. İzole bir kaydırma, sınır komşuluğundaki token bağlamını değiştirerek yerel kestirimde dalgalanmaya neden olur."
+  note="Yalnızca ModelOutput bileşeni düzenini test etmek için eklenmiştir."
+/>
+
+<CodeBlock title="speculative_accept.py" lang="python">
+```python
+import torch
+
+def expected_tokens_per_step(k: int, alpha: float) -> float:
+    """Teorik adım başına beklenen kabul edilen + bonus token sayısı."""
+    if abs(1.0 - alpha) < 1e-6:
+        return float(k + 1)
+    return (1.0 - alpha ** (k + 1)) / (1.0 - alpha)
+
+def acceptance_prob(p_target: torch.Tensor, q_draft: torch.Tensor) -> torch.Tensor:
+    return torch.clamp(p_target / q_draft.clamp_min(1e-12), max=1.0)
+```
+</CodeBlock>
+
+<Experiment title="Genişletilebilir Teknik Ayrıntı — Sayısal Kararlılık" meta="JS olmadan çalışır">
+  Kabul oranını hesaplarken log-uzayında $\log \beta = \min(0, \log p(x) - \log q(x))$ ifadesini kullanmak, çok küçük olasılık değerlerinde bölme kaynaklı kayan nokta taşmalarını engeller.
+</Experiment>
+
+[^1]: Bu dipnot, GFM dipnot sözdiziminin Türkçe metinle ve geri dönüş bağlantılarıyla sorunsuz çalıştığını doğrular.
+
+<References
+  title="Kaynakça"
+  items={[
+    {
+      id: 'olah2015',
+      authors: 'Christopher Olah',
+      title: 'Visualizing Representations: Deep Learning and Human Beings',
+      venue: 'colah.github.io',
+      year: 2015,
+      url: 'https://colah.github.io/posts/2015-01-Visualizing-Representations/',
+    },
+    {
+      id: 'leviathan2023',
+      authors: 'Yaniv Leviathan, Matan Kalman, Yossi Matias',
+      title: 'Fast Inference from Transformers via Speculative Decoding',
+      venue: 'ICML 2023',
+      year: 2023,
+      url: 'https://arxiv.org/abs/2211.17192',
+    },
+    {
+      id: 'ercan2026',
+      authors: 'Oğuzhan Ercan',
+      title: 'Phase Marginalization for Patch-Grid Instability in Vision Transformers',
+      venue: 'arXiv:2606.08132',
+      year: 2026,
+      url: 'https://arxiv.org/abs/2606.08132',
+    },
+  ]}
+/>

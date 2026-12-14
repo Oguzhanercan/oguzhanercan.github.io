@@ -1,0 +1,94 @@
+---
+import VisualizationFrame from '@/visualizations/core/VisualizationFrame.astro';
+
+interface Props {
+  draftLength?: number;
+  acceptanceRate?: number;
+  figureNumber?: string | number;
+  caption?: string;
+  layout?: 'standard' | 'wide';
+}
+
+const {
+  draftLength = 4,
+  acceptanceRate = 0.75,
+  figureNumber,
+  caption = 'Örnek simülasyon: Taslak uzunluğu K ve token kabul olasılığı α değiştikçe her hedef model doğrulama adımında üretilen beklenen token sayısı E[τ] = (1 − α^(K+1)) / (1 − α) ve efektif hızlanma.',
+  layout = 'wide',
+} = Astro.props;
+
+const id = `viz-spec-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<VisualizationFrame
+  id={id}
+  title="Spekülatif Çözümleme (Speculative Decoding) Simülatörü"
+  figureNumber={figureNumber}
+  caption={caption}
+  layout={layout}
+  badge="Örnek Simülasyon · Teorik Model"
+  accessibleDescription="Etkileşimli spekülatif çözümleme simülatörü: taslak uzunluğu K ve kabul olasılığı alfa için kabul edilen, reddedilen ve bonus token akışını ile teorik hızlanmayı gösterir."
+>
+  <div
+    data-spec-viz
+    data-draft-length={String(draftLength)}
+    data-acceptance-rate={String(acceptanceRate)}
+  >
+    <div style="display:flex; flex-wrap:wrap; gap:0.5rem 1.1rem; margin-bottom:0.8rem; font-family:var(--font-mono); font-size:0.74rem; color:var(--fg-muted);">
+      <span><strong style="color:#2D5E4A;">✓</strong> Kabul edilen taslak</span>
+      <span><strong style="color:#8B1E24;">✕</strong> Reddedilen taslak</span>
+      <span><strong style="color:#1D4E68;">★</strong> Hedef model düzeltme / bonus token</span>
+      <span><strong style="color:#9A968E;">·</strong> Atılan kuyruk</span>
+    </div>
+
+    <div
+      data-spec-metrics
+      style="display:flex; flex-wrap:wrap; gap:0.5rem 1.4rem; padding:0.65rem 0.85rem; background:var(--bg); border:1px solid var(--border); font-family:var(--font-mono); font-size:0.77rem; margin-bottom:0.85rem;"
+    >
+      Simülasyon başlatılıyor…
+    </div>
+
+    <div data-spec-trace style="min-height:168px; margin-bottom:1rem;"></div>
+
+    <div style="border-top:1px solid var(--border); padding-top:0.85rem;">
+      <div style="font-family:var(--font-mono); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--fg-subtle); margin-bottom:0.45rem;">
+        Adım Başına Beklenen Token ve Hızlanma (Örnek Maliyet Oranı c = 0.08)
+      </div>
+      <div data-spec-chart></div>
+    </div>
+
+    <div class="viz-controls" style="margin:0.85rem -1rem -1rem;">
+      <div class="viz-control-group">
+        <button type="button" class="viz-btn viz-btn--accent" data-spec-play aria-pressed="true">Duraklat</button>
+        <button type="button" class="viz-btn" data-spec-step>Tek Adım</button>
+        <button type="button" class="viz-btn" data-spec-reset>Sıfırla</button>
+      </div>
+
+      <label class="viz-control-group">
+        <span>Taslak K:</span>
+        <input type="range" min="1" max="8" value={draftLength} class="viz-slider" data-k-slider style="width:92px;" />
+        <span data-k-value style="min-width:1.5ch;">{draftLength}</span>
+      </label>
+
+      <label class="viz-control-group">
+        <span>Kabul α:</span>
+        <input type="range" min="15" max="98" value={Math.round(acceptanceRate * 100)} class="viz-slider" data-alpha-slider style="width:110px;" />
+        <span data-alpha-value style="min-width:3.5ch;">{Math.round(acceptanceRate * 100)}%</span>
+      </label>
+
+      <label class="viz-control-group">
+        <span>Hız:</span>
+        <select data-spec-speed style="font-family:var(--font-mono); font-size:0.74rem; padding:0.2rem 0.35rem; background:var(--bg-panel); border:1px solid var(--border);">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+        </select>
+      </label>
+    </div>
+  </div>
+</VisualizationFrame>
+
+<script>
+  import { initSpeculativeDecoding } from '@/visualizations/experiments/speculativeDecodingClient';
+  document.querySelectorAll<HTMLElement>('[data-spec-viz]').forEach(initSpeculativeDecoding);
+</script>

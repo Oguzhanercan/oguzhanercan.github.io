@@ -1,0 +1,19 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404 — Not Found" description="Page not found." noindex={true}>
+  <div class="shell" style="padding-block:clamp(3.5rem, 8vw, 6rem);">
+    <p class="page-kicker">Error 404</p>
+    <h1 class="page-title">Page not found.</h1>
+    <p class="page-lead" style="margin-bottom:1.75rem;">
+      The requested path does not exist on this site. If you were looking for the Diffusion &amp;
+      Flow Models slide deck previously hosted at the root URL, it now lives under Talks.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
+      <a class="btn btn--accent" href="/">Return Home</a>
+      <a class="btn" href="/talks/diffusion-and-flow-models/">Diffusion &amp; Flow Models Slides</a>
+      <a class="btn btn--subtle" href="/research/">Research Archive</a>
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,17 @@
+title: Oğuzhan Ercan
+description: Personal research website of Oğuzhan Ercan — AI researcher and machine learning engineer working on foundation models, representation learning, multimodal learning, diffusion models, and efficient inference.
+url: https://oguzhanercan.github.io
+author: Oğuzhan Ercan
+defaultLang: en
+nav:
+  - label: Research
+    href: /research/
+  - label: Writing
+    href: /writing/
+  - label: Talks
+    href: /talks/
+  - label: Publications
+    href: /publications/
+  - label: About
+    href: /about/
+footerNote: Typeset with Astro, KaTeX, and static HTML. Built for long-form technical reading.

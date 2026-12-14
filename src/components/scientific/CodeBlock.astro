@@ -1,0 +1,37 @@
+---
+interface Props {
+  title?: string;
+  lang?: string;
+}
+
+const { title = 'code', lang } = Astro.props;
+const label = lang ? `${title} · ${lang}` : title;
+---
+
+<div class="code-wrapper" data-code-block>
+  <div class="code-wrapper__bar">
+    <span>{label}</span>
+    <button type="button" class="code-copy-btn" data-copy-trigger>Copy</button>
+  </div>
+  <slot />
+</div>
+
+<script>
+  document.querySelectorAll('[data-code-block]').forEach((block) => {
+    const btn = block.querySelector('[data-copy-trigger]');
+    const pre = block.querySelector('pre');
+    if (!btn || !pre || btn.getAttribute('data-bound')) return;
+    btn.setAttribute('data-bound', 'true');
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pre.textContent || '');
+        btn.textContent = 'Copied';
+        setTimeout(() => {
+          btn.textContent = 'Copy';
+        }, 1600);
+      } catch {
+        btn.textContent = 'Error';
+      }
+    });
+  });
+</script>

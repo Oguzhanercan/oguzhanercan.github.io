@@ -1,0 +1,64 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getProfile, getPublications } from '@/lib/data';
+
+const publications = getPublications();
+const profile = getProfile();
+---
+
+<BaseLayout
+  title="Publications"
+  description="Academic papers and preprints by Oğuzhan Ercan."
+>
+  <div class="shell">
+    <header class="page-head">
+      <p class="page-kicker">Archive / Publications</p>
+      <h1 class="page-title">Publications</h1>
+      <p class="page-lead">
+        Peer-reviewed papers and technical preprints. Full publication record also indexed on{' '}
+        {profile.links.scholar && (
+          <a href={profile.links.scholar} rel="noopener noreferrer">Google Scholar</a>
+        )}.
+      </p>
+    </header>
+
+    <section class="section">
+      <ul class="index-list">
+        {publications.map((pub) => (
+          <li class="index-row" id={pub.id}>
+            <span class="index-date">{pub.year}</span>
+            <div class="index-body">
+              <h2 class="index-title">
+                {pub.paperUrl ? (
+                  <a href={pub.paperUrl} rel="noopener noreferrer">{pub.title}</a>
+                ) : (
+                  pub.title
+                )}
+              </h2>
+              <p class="index-meta">
+                {pub.authors.join(', ')} · {pub.venue}
+              </p>
+              {pub.abstract && (
+                <p class="index-desc">{pub.abstract}</p>
+              )}
+              <div class="action-strip">
+                {pub.paperUrl && <a href={pub.paperUrl} rel="noopener noreferrer">Paper (arXiv)</a>}
+                {pub.pdfUrl && <a href={pub.pdfUrl} rel="noopener noreferrer">PDF</a>}
+                {pub.projectUrl && <a href={pub.projectUrl}>Project Page</a>}
+                {pub.codeUrl && <a href={pub.codeUrl} rel="noopener noreferrer">Code</a>}
+              </div>
+              {pub.bibtex && (
+                <details class="disclosure">
+                  <summary>BibTeX</summary>
+                  <div class="bibtex-block">
+                    <pre><code>{pub.bibtex.trim()}</code></pre>
+                  </div>
+                </details>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>

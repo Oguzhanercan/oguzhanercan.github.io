@@ -1,0 +1,283 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import {
+  estimateReadingTime,
+  formatDate,
+  formatIsoDate,
+  getProfile,
+  getPublications,
+  isVisibleEntry,
+} from '@/lib/data';
+
+const profile = getProfile();
+const publications = getPublications();
+
+const allResearch = (await getCollection('research'))
+  .filter((entry) => isVisibleEntry(entry.data))
+  .sort((a, b) => a.data.order - b.data.order || b.data.year - a.data.year);
+
+const featuredResearch = allResearch.filter((r) => r.data.featured);
+const researchList = featuredResearch.length > 0 ? featuredResearch : allResearch;
+
+const allArticles = (await getCollection('articles'))
+  .filter((entry) => isVisibleEntry(entry.data))
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const allTalks = (await getCollection('talks'))
+  .filter((entry) => isVisibleEntry(entry.data))
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const profileLinks = [
+  profile.links.github && { label: 'GitHub', href: profile.links.github },
+  profile.links.scholar && { label: 'Google Scholar', href: profile.links.scholar },
+  profile.links.huggingface && { label: 'Hugging Face', href: profile.links.huggingface },
+  profile.links.linkedin && { label: 'LinkedIn', href: profile.links.linkedin },
+  profile.links.x && { label: 'X', href: profile.links.x },
+  profile.links.cv && { label: 'CV', href: profile.links.cv },
+  { label: 'About', href: '/about/' },
+].filter(Boolean) as Array<{ label: string; href: string }>;
+---
+
+<BaseLayout>
+  <div class="shell">
+    <!-- Identity Header -->
+    <section class="page-head page-head--home">
+      <h1 class="home-name">{profile.displayName}</h1>
+
+      <div class="home-bio-grid">
+        <div>
+          <p class="home-bio">{profile.shortBio}</p>
+          <div class="inline-links" aria-label="External profiles and links">
+            {profileLinks.map((link, idx) => (
+              <>
+                {idx > 0 && <span class="inline-links__sep" aria-hidden="true">/</span>}
+                <a
+                  href={link.href}
+                  rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                >
+                  {link.label}
+                </a>
+              </>
+            ))}
+          </div>
+        </div>
+
+        <aside class="home-meta-col" aria-label="Research interests">
+          <p class="meta-label">Research Focus</p>
+          <ul class="interests-list">
+            {profile.research_interests.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Selected Research -->
+    <section class="section" aria-labelledby="sec-research">
+      <div class="section-head">
+        <h2 class="section-title" id="sec-research">Selected Research</h2>
+        <a class="section-more" href="/research/">All research →</a>
+      </div>
+
+      <ul class="index-list">
+        {researchList.map((item) => (
+          <li class="index-row">
+            <span class="index-date">{item.data.year}</span>
+            <div class="index-body">
+              <h3 class="index-title">
+                <a href={`/research/${item.id}/`}>{item.data.title}</a>
+                {item.data.draft && <span class="status-tag status-tag--draft">Draft</span>}
+              </h3>
+              <p class="index-desc">{item.data.description}</p>
+
+              {item.data.figure && (
+                <div class="research-thumb">
+                  <img
+                    src={item.data.figure}
+                    alt={item.data.figureAlt ?? item.data.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              )}
+
+              <div class="action-strip">
+                <a href={`/research/${item.id}/`}>Overview</a>
+                {item.data.articleSlug && <a href={`/writing/${item.data.articleSlug}/`}>Article</a>}
+                {item.data.links?.paper && (
+                  <a href={item.data.links.paper} rel="noopener noreferrer">Paper</a>
+                )}
+                {item.data.links?.pdf && (
+                  <a href={item.data.links.pdf} rel="noopener noreferrer">PDF</a>
+                )}
+                {item.data.links?.model && (
+                  <a href={item.data.links.model} rel="noopener noreferrer">Model</a>
+                )}
+                {item.data.links?.huggingface && (
+                  <a href={item.data.links.huggingface} rel="noopener noreferrer">Hugging Face</a>
+                )}
+                {item.data.links?.code && (
+                  <a href={item.data.links.code} rel="noopener noreferrer">Code</a>
+                )}
+                {item.data.links?.demo && <a href={item.data.links.demo}>Slides / Demo</a>}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- Writing -->
+    <section class="section" aria-labelledby="sec-writing">
+      <div class="section-head">
+        <h2 class="section-title" id="sec-writing">Writing</h2>
+        <a class="section-more" href="/writing/">All writing →</a>
+      </div>
+
+      {allArticles.length > 0 ? (
+        <ul class="index-list">
+          {allArticles.slice(0, 6).map((article) => (
+            <li class="index-row">
+              <time class="index-date" datetime={formatIsoDate(article.data.date)}>
+                {formatDate(article.data.date, 'en')}
+              </time>
+              <div class="index-body">
+                <h3 class="index-title">
+                  <a href={`/writing/${article.id}/`}>{article.data.title}</a>
+                  <span class="status-tag">{article.data.lang.toUpperCase()}</span>
+                  {(article.data.draft || article.data.devOnly) && (
+                    <span class="status-tag status-tag--draft">
+                      {article.data.devOnly ? 'DEV' : 'DRAFT'}
+                    </span>
+                  )}
+                </h3>
+                {article.data.description && (
+                  <p class="index-desc">{article.data.description}</p>
+                )}
+                <div class="index-meta">
+                  {estimateReadingTime(article.body, article.data.lang)}
+                  {article.data.tags.length > 0 && (
+                    <> · {article.data.tags.map((t) => `#${t}`).join(' ')}</>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div class="editorial-notice">
+          Long-form technical essays on multimodal representation spaces and speculative decoding
+          are currently in preparation. Subscribe via <a href="/rss.xml">RSS</a> for new
+          publications.
+        </div>
+      )}
+    </section>
+
+    <!-- Talks & Presentations -->
+    <section class="section" aria-labelledby="sec-talks">
+      <div class="section-head">
+        <h2 class="section-title" id="sec-talks">Talks &amp; Presentations</h2>
+        <a class="section-more" href="/talks/">All talks →</a>
+      </div>
+
+      <ul class="index-list">
+        {allTalks.map((talk) => (
+          <li class="index-row">
+            <time class="index-date" datetime={formatIsoDate(talk.data.updated ?? talk.data.date)}>
+              {formatDate(talk.data.updated ?? talk.data.date, 'en')}
+            </time>
+            <div class="index-body">
+              <h3 class="index-title">
+                <a href={`/talks/${talk.id}/`}>{talk.data.title}</a>
+              </h3>
+              {(talk.data.event || talk.data.slideCount) && (
+                <p class="index-meta">
+                  {talk.data.event}
+                  {talk.data.slideCount ? ` · ${talk.data.slideCount} slides` : ''}
+                </p>
+              )}
+              <p class="index-desc">{talk.data.description}</p>
+              <div class="action-strip">
+                <a href={`/talks/${talk.id}/`}>View Presentation</a>
+                {talk.data.file && (
+                  <a href={talk.data.file} target="_blank" rel="noopener noreferrer">Open Fullscreen</a>
+                )}
+                {talk.data.downloadFile && (
+                  <a href={talk.data.downloadFile} download>Download</a>
+                )}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- Publications -->
+    <section class="section" aria-labelledby="sec-publications">
+      <div class="section-head">
+        <h2 class="section-title" id="sec-publications">Publications</h2>
+        <a class="section-more" href="/publications/">All publications →</a>
+      </div>
+
+      <ul class="index-list">
+        {publications.map((pub) => (
+          <li class="index-row">
+            <span class="index-date">{pub.year}</span>
+            <div class="index-body">
+              <h3 class="index-title">
+                {pub.paperUrl ? (
+                  <a href={pub.paperUrl} rel="noopener noreferrer">{pub.title}</a>
+                ) : (
+                  pub.title
+                )}
+              </h3>
+              <p class="index-meta">
+                {pub.authors.join(', ')} · {pub.venue}
+              </p>
+              <div class="action-strip">
+                {pub.paperUrl && <a href={pub.paperUrl} rel="noopener noreferrer">arXiv</a>}
+                {pub.pdfUrl && <a href={pub.pdfUrl} rel="noopener noreferrer">PDF</a>}
+                {pub.projectUrl && <a href={pub.projectUrl}>Project</a>}
+                {pub.codeUrl && <a href={pub.codeUrl} rel="noopener noreferrer">Code</a>}
+              </div>
+              {pub.bibtex && (
+                <details class="disclosure">
+                  <summary>BibTeX</summary>
+                  <div class="bibtex-block">
+                    <pre><code>{pub.bibtex.trim()}</code></pre>
+                  </div>
+                </details>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- Background -->
+    <section class="section" aria-labelledby="sec-background">
+      <div class="section-head">
+        <h2 class="section-title" id="sec-background">Background</h2>
+        <a class="section-more" href="/about/">More →</a>
+      </div>
+
+      <ul class="index-list">
+        {profile.background.map((row) => (
+          <li class="index-row">
+            <span class="index-date">{row.period}</span>
+            <div class="index-body">
+              <div style="font-family:var(--font-display); font-weight:600; font-size:1.02rem;">
+                {row.role} — <span style="font-weight:400; color:var(--fg-muted);">{row.organization}</span>
+              </div>
+              {row.note && (
+                <p class="index-desc" style="margin-top:0.2rem; margin-bottom:0;">{row.note}</p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>

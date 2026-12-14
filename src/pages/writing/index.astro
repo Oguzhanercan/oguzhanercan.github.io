@@ -1,0 +1,83 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { estimateReadingTime, formatDate, formatIsoDate, isVisibleEntry } from '@/lib/data';
+
+const articles = (await getCollection('articles'))
+  .filter((entry) => isVisibleEntry(entry.data))
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const allTags = Array.from(new Set(articles.flatMap((a) => a.data.tags))).sort();
+---
+
+<BaseLayout
+  title="Writing"
+  description="Technical research essays, notes, and interactive scientific explanations by Oğuzhan Ercan."
+>
+  <div class="shell">
+    <header class="page-head">
+      <p class="page-kicker">Archive / Writing</p>
+      <h1 class="page-title">Writing</h1>
+      <p class="page-lead">
+        Long-form research essays, technical notes, and visual explanations—primarily in Turkish,
+        with mathematical notation and interactive diagrams.
+      </p>
+      {allTags.length > 0 && (
+        <div class="tag-line" style="margin-top:1rem;">
+          {allTags.map((tag) => (
+            <span>#{tag}</span>
+          ))}
+        </div>
+      )}
+    </header>
+
+    <section class="section">
+      {articles.length > 0 ? (
+        <ul class="index-list">
+          {articles.map((article) => (
+            <li class="index-row">
+              <time class="index-date" datetime={formatIsoDate(article.data.date)}>
+                {formatDate(article.data.date, 'en')}
+              </time>
+              <div class="index-body">
+                <h2 class="index-title">
+                  <a href={`/writing/${article.id}/`}>{article.data.title}</a>
+                  <span class="status-tag">{article.data.lang.toUpperCase()}</span>
+                  {(article.data.draft || article.data.devOnly) && (
+                    <span class="status-tag status-tag--draft">
+                      {article.data.devOnly ? 'DEV' : 'DRAFT'}
+                    </span>
+                  )}
+                </h2>
+                {article.data.description && (
+                  <p class="index-desc">{article.data.description}</p>
+                )}
+                <div class="index-meta">
+                  <span>{estimateReadingTime(article.body, article.data.lang)}</span>
+                  {article.data.updated && (
+                    <> · <span>Updated {formatDate(article.data.updated, 'en')}</span></>
+                  )}
+                  {article.data.tags.length > 0 && (
+                    <> · <span>{article.data.tags.map((t) => `#${t}`).join(' ')}</span></>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div class="editorial-notice">
+          <p style="margin:0 0 0.65rem;">
+            Technical research essays on vision-language representation spaces and speculative
+            decoding are currently in draft and will be published here once experimental results are
+            finalized.
+          </p>
+          <p style="margin:0; font-family:var(--font-mono); font-size:0.8rem;">
+            Follow updates via <a href="/rss.xml">RSS feed</a> or explore the{' '}
+            <a href="/talks/diffusion-and-flow-models/">Diffusion &amp; Flow Models slides</a>.
+          </p>
+        </div>
+      )}
+    </section>
+  </div>
+</BaseLayout>

@@ -1,0 +1,40 @@
+# DRAFT RESEARCH PROJECT — HELD IN DRAFT PENDING NAMING COMPLIANCE REVIEW & FINAL RESULTS
+#
+# LICENSING / NAMING COMPLIANCE NOTICE (TÜBİTAK Bilge Community License v1.0):
+# Per https://bilge.gov.tr/license (Part I, Section 1 & Trademark and Naming Policy):
+# - The name "Bilge", prefix "Bilge-", and official suffixes (-VL, -Base, -9B, etc.) are reserved to TÜBİTAK BİLGEM.
+# - Third-party derived models must begin with the author's own distinctive name/organization name,
+#   with "Bilge" appearing only in a secondary position (e.g., "<DistinctiveName>-Bilge-9B-Vision").
+# - Preserve requested display name in draft until final naming / official authorization is confirmed.
+# - Do NOT flip `draft: false` until naming compliance and verified experiment results are finalized.
+
+title: "Bilge 9B VLM"
+description: >
+  A research project extending Bilge-9B with visual perception and multimodal
+  understanding capabilities.
+summary: |
+  Draft project record for extending Bilge-9B into a vision-language model
+  through visual representation extraction and cross-modal projection into the
+  language model's latent space. Experimental configurations, model links, and
+  verified evaluation metrics will be added prior to public release.
+area: "Multimodal Learning & Vision-Language Models"
+status: in-preparation
+date: 2026-12-14
+year: 2026
+featured: true
+draft: true
+order: 1
+articleSlug: "bilge-9b-vlm"
+attribution: "Built with Bilge — https://bilge.gov.tr/license. This project is derived from Bilge-9B, developed by TÜBİTAK BİLGEM."
+attributionTr: "Bilge ile geliştirilmiştir — https://bilge.gov.tr/license. Bu çalışma TÜBİTAK BİLGEM tarafından geliştirilen Bilge-9B taban modeli üzerine inşa edilmiştir."
+licenseUrl: "https://bilge.gov.tr/license"
+complianceNote: >
+  Held in draft: the working display name "Bilge 9B VLM" starts with the
+  reserved "Bilge" prefix under the TÜBİTAK Bilge Community License v1.0
+  Trademark and Naming Policy (https://bilge.gov.tr/license). Confirm official
+  authorization or adopt a compliant third-party name before publishing.
+# Populate links when public artifacts are released:
+# links:
+#   model: "https://huggingface.co/..."
+#   code: "https://github.com/..."
+#   demo: "https://..."

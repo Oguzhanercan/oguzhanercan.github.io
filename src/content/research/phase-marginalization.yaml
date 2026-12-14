@@ -1,0 +1,39 @@
+title: "Phase Marginalization for Patch-Grid Instability in Vision Transformers"
+shortTitle: "Phase Marginalization"
+description: >
+  Formalizing fixed patch-grid phase as a nuisance variable in dense Vision
+  Transformer prediction and introducing a training-free, post-hoc
+  marginalization method across structured sub-patch grid offsets.
+summary: |
+  Vision Transformers partition images along a fixed grid of patches, introducing
+  phase-dependent spatial sensitivity near semantic and depth boundaries.
+  Phase Marginalization evaluates structured patch-grid offsets, inverse-aligns
+  dense predictions back into native image coordinates, and marginalizes over
+  the grid phase. The central Uniform Phase Marginalization variant (K = 4)
+  requires no retraining and improves dense prediction accuracy across measured
+  segmentation, depth, and local matching settings.
+area: "Computer Vision & Representation Learning"
+status: preprint
+date: 2026-06-06
+year: 2026
+featured: true
+draft: false
+order: 10
+figure: "/figures/phase-marginalization-diagram.svg"
+figureAlt: "Schematic diagram comparing a single fixed Vision Transformer patch grid against K=4 structured sub-patch phase offsets inverse-aligned and aggregated in native pixel coordinates."
+figureCaption: "Conceptual overview: evaluating K=4 structured patch-grid phases and inverse-aligning dense predictions reduces boundary sensitivity induced by arbitrary patch-partition placement."
+links:
+  paper: "https://arxiv.org/abs/2606.08132"
+  pdf: "https://arxiv.org/pdf/2606.08132"
+highlights:
+  - "Formalizes patch-grid phase as a measurable nuisance variable for dense ViT prediction."
+  - "Training-free, post-hoc inverse-aligned marginalization with K = 4 structured phases."
+  - "Measured improvements across segmentation, depth estimation, and local matching benchmarks."
+citation: |
+  @article{ercan2026phase,
+    title={Phase Marginalization for Patch-Grid Instability in Vision Transformers},
+    author={Ercan, O{\u{g}}uzhan},
+    journal={arXiv preprint arXiv:2606.08132},
+    year={2026},
+    url={https://arxiv.org/abs/2606.08132}
+  }

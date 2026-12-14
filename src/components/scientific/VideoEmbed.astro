@@ -1,0 +1,33 @@
+---
+interface Props {
+  mp4?: string;
+  webm?: string;
+  poster?: string;
+  caption?: string;
+  loop?: boolean;
+  muted?: boolean;
+  title?: string;
+}
+
+const { mp4, webm, poster, caption, loop = true, muted = true, title = 'Scientific animation' } = Astro.props;
+---
+
+<figure class="sci-figure">
+  <div class="sci-figure__frame" style="padding:0.5rem;">
+    <video
+      controls
+      playsinline
+      preload="metadata"
+      loop={loop}
+      muted={muted}
+      poster={poster}
+      aria-label={title}
+      style="width:100%; background:#161614;"
+    >
+      {webm && <source src={webm} type="video/webm" />}
+      {mp4 && <source src={mp4} type="video/mp4" />}
+      Tarayıcınız video etiketini desteklemiyor.
+    </video>
+  </div>
+  {caption && <figcaption class="sci-figure__caption">{caption}</figcaption>}
+</figure>

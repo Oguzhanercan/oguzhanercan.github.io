@@ -1,0 +1,12 @@
+---
+interface Props {
+  label?: string;
+}
+
+const { label = 'Kenar Notu' } = Astro.props;
+---
+
+<aside class="sci-aside" role="note">
+  <div class="sci-aside__label">{label}</div>
+  <div><slot /></div>
+</aside>

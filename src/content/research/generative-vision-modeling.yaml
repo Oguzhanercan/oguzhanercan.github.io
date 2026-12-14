@@ -1,0 +1,22 @@
+title: "Generative Vision Modeling"
+description: >
+  Open-source tutorials, mathematical notes, and PyTorch implementations
+  covering generative vision architectures, diffusion/flow formulations, and
+  visual latent-space modeling.
+summary: |
+  A collection of self-contained implementations and technical tutorials on
+  generative computer vision, complemented by visual explanations and survey
+  slides on diffusion and flow models.
+area: "Generative Modeling"
+status: active
+date: 2025-01-05
+year: 2025
+featured: true
+draft: false
+order: 20
+links:
+  code: "https://github.com/Oguzhanercan/Generative-Vision-Modeling"
+  demo: "/talks/diffusion-and-flow-models/"
+highlights:
+  - "Self-contained PyTorch tutorials on generative vision architectures."
+  - "Companion 72-slide technical survey on diffusion and flow models."

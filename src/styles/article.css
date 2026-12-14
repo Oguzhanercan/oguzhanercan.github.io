@@ -1,0 +1,643 @@
+/* Scientific essay & monograph reading typography */
+
+.article-shell {
+  width: 100%;
+  max-width: var(--container-width);
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 3.5vw, 2.5rem);
+}
+
+.article-header {
+  max-width: var(--article-width);
+  padding-top: clamp(2.5rem, 5.5vw, 4rem);
+  padding-bottom: 1.8rem;
+  border-bottom: 2px solid var(--border-strong);
+  margin-bottom: 2.4rem;
+}
+
+.article-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--fg-subtle);
+  margin-bottom: 0.9rem;
+}
+
+.article-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.95rem, 4.4vw, 2.85rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  margin: 0 0 0.85rem;
+  color: var(--fg);
+}
+
+.article-subtitle {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  margin: 0 0 1.2rem;
+}
+
+.article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--fg-subtle);
+}
+
+/* Reading column — 720px measure for optimal scientific essay ergonomics */
+.prose {
+  max-width: var(--article-width);
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.78;
+  color: var(--fg);
+  counter-reset: fig-counter eq-counter;
+}
+
+.prose > * + * {
+  margin-top: 1.25rem;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  font-family: var(--font-display);
+  color: var(--fg);
+  letter-spacing: -0.015em;
+  line-height: 1.22;
+  scroll-margin-top: 2rem;
+}
+
+.prose h2 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-top: 2.8rem;
+  margin-bottom: 0.85rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.prose h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-top: 2.1rem;
+  margin-bottom: 0.65rem;
+}
+
+.prose h4 {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 1.75rem;
+  color: var(--fg-muted);
+}
+
+.prose p {
+  margin-block: 0;
+  hyphens: auto;
+}
+
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-border);
+  text-underline-offset: 3px;
+}
+
+.prose a:hover {
+  color: var(--accent-hover);
+  text-decoration-color: var(--accent-hover);
+}
+
+.prose strong {
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.5rem;
+}
+
+.prose li + li {
+  margin-top: 0.4rem;
+}
+
+.prose blockquote {
+  margin-inline: 0;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  border-left: 2px solid var(--accent);
+  color: var(--fg-muted);
+  font-style: italic;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin-block: 2.4rem;
+}
+
+/* Inline code */
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  background: var(--bg-code);
+  border: 1px solid var(--border-subtle);
+  padding: 0.08rem 0.34rem;
+  color: var(--fg);
+}
+
+/* Code blocks (Shiki) */
+.prose pre {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.62;
+  background: var(--bg-panel) !important;
+  border: 1px solid var(--border);
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  margin-block: 1.5rem;
+  position: relative;
+}
+
+.prose pre code {
+  font-family: var(--font-mono);
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.code-wrapper {
+  margin-block: 1.6rem;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+.code-wrapper__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.85rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--fg-muted);
+}
+
+.code-wrapper pre {
+  margin: 0 !important;
+  border: 0 !important;
+}
+
+.code-copy-btn {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+  padding: 0.16rem 0.5rem;
+  cursor: pointer;
+}
+
+.code-copy-btn:hover {
+  border-color: var(--fg);
+  color: var(--fg);
+}
+
+/* KaTeX mathematical notation */
+.prose .katex {
+  font-size: 1.03em;
+  position: relative;
+}
+
+.prose .katex .katex-mathml {
+  overflow: hidden;
+  max-width: 1px;
+  max-height: 1px;
+}
+
+.prose .katex-display {
+  margin-block: 1.65rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--bg-panel);
+  border-left: 2px solid var(--border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  position: relative;
+}
+
+.prose .katex-display > .katex {
+  text-align: center;
+}
+
+/* Breakout wide containers (for figures, charts, interactive visualizations) */
+.breakout-wide {
+  width: min(var(--wide-width), calc(100vw - 3.5rem));
+  max-width: var(--wide-width);
+  margin-block: 2.2rem;
+}
+
+/* Scientific Figures */
+.sci-figure {
+  margin: 2rem 0;
+  counter-increment: fig-counter;
+}
+
+.sci-figure__frame {
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  padding: 1rem;
+}
+
+.sci-figure__frame img,
+.sci-figure__frame svg {
+  margin-inline: auto;
+  width: 100%;
+  height: auto;
+}
+
+.sci-figure__caption {
+  margin-top: 0.65rem;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+
+.sci-figure__num {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--fg);
+  margin-right: 0.35rem;
+}
+
+/* Callouts & Notes */
+.sci-note {
+  margin-block: 1.75rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--fg);
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  line-height: 1.62;
+}
+
+.sci-note--math,
+.sci-note--theorem {
+  border-left-color: var(--sci-cobalt);
+}
+
+.sci-note--warning,
+.sci-note--attribution {
+  border-left-color: var(--accent);
+}
+
+.sci-note__label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg);
+  margin-bottom: 0.45rem;
+}
+
+.sci-note > *:last-child {
+  margin-bottom: 0;
+}
+
+/* Aside / Sidenote */
+.sci-aside {
+  margin-block: 1.4rem;
+  padding: 0.8rem 1rem;
+  background: var(--bg-elevated);
+  border-left: 2px solid var(--fg-subtle);
+  font-family: var(--font-sans);
+  font-size: 0.87rem;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+
+.sci-aside__label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-subtle);
+  margin-bottom: 0.25rem;
+}
+
+/* Expandable experiment details */
+.sci-experiment {
+  margin-block: 1.75rem;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+.sci-experiment > summary {
+  padding: 0.8rem 1.05rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--bg-elevated);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sci-experiment > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sci-experiment > summary::after {
+  content: '[ + ]';
+  color: var(--accent);
+  font-size: 0.76rem;
+}
+
+.sci-experiment[open] > summary::after {
+  content: '[ − ]';
+}
+
+.sci-experiment__body {
+  padding: 1rem 1.15rem;
+  font-family: var(--font-sans);
+  font-size: 0.93rem;
+  line-height: 1.6;
+  border-top: 1px solid var(--border);
+}
+
+/* Responsive Scientific Tables */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-block: 1.8rem;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  line-height: 1.48;
+  font-variant-numeric: tabular-nums;
+  margin-block: 1.75rem;
+  border-top: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+}
+
+.table-wrap table {
+  margin-block: 0;
+  border: 0;
+}
+
+.prose th {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+  padding: 0.65rem 0.85rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--fg);
+}
+
+.prose td {
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--fg);
+  vertical-align: top;
+}
+
+.prose tr:last-child td {
+  border-bottom: none;
+}
+
+.prose tr.row-highlight td {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.num {
+  text-align: right !important;
+  font-family: var(--font-mono);
+}
+
+/* Footnotes (remark/GFM footnotes) */
+.prose .footnotes {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--fg-muted);
+}
+
+.prose .footnotes h2 {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+.prose sup a {
+  font-family: var(--font-mono);
+  font-size: 0.74em;
+  text-decoration: none;
+  padding-inline: 0.12rem;
+}
+
+/* References section */
+.sci-references {
+  margin-top: 3rem;
+  padding-top: 1.4rem;
+  border-top: 2px solid var(--border-strong);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.sci-references__title {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 0 0 1rem;
+}
+
+.sci-references ol {
+  padding-left: 1.6rem;
+  margin: 0;
+}
+
+.sci-references li {
+  margin-bottom: 0.6rem;
+  color: var(--fg-muted);
+}
+
+/* Visualization Container Framework */
+.viz-frame {
+  margin-block: 2.2rem;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-family: var(--font-sans);
+}
+
+.viz-frame--wide {
+  width: min(var(--wide-width), calc(100vw - 3.5rem));
+  max-width: var(--wide-width);
+}
+
+.viz-frame:fullscreen {
+  background: var(--bg);
+  padding: 1.25rem;
+  overflow: auto;
+  width: 100vw;
+  max-width: none;
+}
+
+.viz-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.65rem 1rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.viz-header__title {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--fg);
+}
+
+.viz-header__badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  padding: 0.08rem 0.4rem;
+}
+
+.viz-stage {
+  position: relative;
+  min-height: 240px;
+  padding: 1rem;
+}
+
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1.2rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.viz-control-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.viz-btn {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 0.28rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.viz-btn:hover,
+.viz-btn[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.viz-btn--accent {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.viz-btn--accent:hover,
+.viz-btn--accent[aria-pressed='true'] {
+  background: var(--accent);
+  color: #FAF9F6;
+}
+
+.viz-slider {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.viz-caption {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+
+.viz-fallback {
+  padding: 1rem;
+  font-size: 0.88rem;
+  color: var(--fg-muted);
+  border: 1px dashed var(--border);
+  background: var(--bg);
+}
+
+@media (max-width: 780px) {
+  .prose {
+    font-size: 1.04rem;
+    line-height: 1.72;
+  }
+
+  .breakout-wide,
+  .viz-frame--wide {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .prose .katex-display {
+    padding: 0.65rem 0.75rem;
+  }
+}
