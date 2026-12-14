@@ -21,6 +21,6 @@ export async function GET(context: APIContext) {
       link: `/writing/${article.id}/`,
       categories: article.data.tags,
     })),
-    customData: '<language>tr-tr</language>',
+    customData: '<language>en-us</language>',
   });
 }
